@@ -1,18 +1,14 @@
-"use client";
+'use client';
 
-import { useEffect, useMemo, useState } from "react";
-import { applyTaps, findActive, loadTaps, saveTaps, seekLyric, type Taps, type Word } from "@/lib/timing";
+import { useEffect, useMemo, useState } from 'react';
+import { applyTaps, findActive, loadTaps, saveTaps, seekLyric, type Taps, type Word } from '@/lib/timing';
 
 const NO_TAPS: Taps = [];
 
-/**
- * Mode rekam tap: tiap Space menandai waktu kata berikutnya.
- * Mengembalikan kata dengan timing tap yang sudah diterapkan.
- */
 export function useTapRecorder(trackId: string | null, baseWords: Word[], getPos: () => number | null) {
   const wordCount = baseWords.length;
-  const key = trackId ? `${trackId}:${wordCount}` : "";
-  const [stored, setStored] = useState({ key: "", taps: NO_TAPS });
+  const key = trackId ? `${trackId}:${wordCount}` : '';
+  const [stored, setStored] = useState({ key: '', taps: NO_TAPS });
   const [recording, setRecording] = useState(false);
   const [pointer, setPointer] = useState(0);
 
@@ -50,7 +46,7 @@ export function useTapRecorder(trackId: string | null, baseWords: Word[], getPos
     recording,
     pointer,
     lastTapped,
-    nextText: words[pointer]?.text ?? "(selesai)",
+    nextText: words[pointer]?.text ?? '(selesai)',
 
     start(): boolean {
       const pos = getPos();
@@ -64,7 +60,6 @@ export function useTapRecorder(trackId: string | null, baseWords: Word[], getPos
       setRecording(false);
     },
 
-    /** false kalau semua kata sudah direkam. */
     tap(): boolean {
       const pos = getPos();
       if (pos == null || pointer >= words.length) return false;

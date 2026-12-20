@@ -1,9 +1,9 @@
-import type { Lyrics } from "./lyrics";
-import { readJSON, readString, removeKey, writeJSON, writeString } from "./storage";
+import type { Lyrics } from './lyrics';
+import { readJSON, readString, removeKey, writeJSON, writeString } from './storage';
 
 export type Word = {
   text: string;
-  /** ms, dalam waktu lagu (sudah termasuk offset kalau dari tap) */
+
   start: number;
   end: number;
   lineIndex: number;
@@ -12,7 +12,6 @@ export type Word = {
   tapped?: boolean;
 };
 
-/** Waktu tap per index kata, null = belum direkam. */
 export type Taps = (number | null)[];
 
 const MS_PER_CHAR = 110;
@@ -26,11 +25,10 @@ const EDGE_PUNCTUATION = /^[("'“‘[]+|[,.;:)"'”’\]]+$/g;
 function splitWords(text: string): string[] {
   return text
     .split(/\s+/)
-    .map((w) => w.replace(EDGE_PUNCTUATION, "") || w)
+    .map((w) => w.replace(EDGE_PUNCTUATION, '') || w)
     .filter(Boolean);
 }
 
-/** Bagi durasi baris ke tiap kata, proporsional panjang karakter. */
 function pushLine(out: Word[], words: string[], start: number, duration: number, lineIndex: number) {
   const weights = words.map((w) => w.length + 1);
   const totalWeight = weights.reduce((a, b) => a + b, 0);
@@ -54,20 +52,18 @@ function wordsFromSynced(lines: { time: number; text: string }[], durationMs: nu
   lines.forEach((line, i) => {
     const words = splitWords(line.text);
     if (!words.length) {
-      // Baris kosong di LRC = penanda jeda
-      out.push({ text: "", start: line.time, end: line.time, lineIndex: i, indexInLine: 0, isLineEnd: true });
+      out.push({ text: '', start: line.time, end: line.time, lineIndex: i, indexInLine: 0, isLineEnd: true });
       return;
     }
     const nextLineAt = i + 1 < lines.length ? lines[i + 1].time : durationMs;
-    // Durasi dibatasi supaya kata tidak melar sepanjang jeda instrumental
-    const natural = Math.max(MIN_LINE_MS, words.join(" ").length * MS_PER_CHAR);
+
+    const natural = Math.max(MIN_LINE_MS, words.join(' ').length * MS_PER_CHAR);
     const duration = Math.max(MIN_WORD_SPAN_MS, Math.min(nextLineAt - line.time, natural));
     pushLine(out, words, line.time, duration, i);
   });
   return out;
 }
 
-/** Lirik tanpa timestamp: baris disebar merata sepanjang lagu. Kasar, bisa dikoreksi lewat tap. */
 function wordsFromPlain(lines: string[], durationMs: number): Word[] {
   const out: Word[] = [];
   const weight = (line: string) => line.length + 8;
@@ -84,12 +80,11 @@ function wordsFromPlain(lines: string[], durationMs: number): Word[] {
 }
 
 export function buildWords(lyrics: Lyrics, durationMs: number): Word[] {
-  if (lyrics.kind === "synced") return wordsFromSynced(lyrics.lines, durationMs);
-  if (lyrics.kind === "plain") return wordsFromPlain(lyrics.lines, durationMs);
+  if (lyrics.kind === 'synced') return wordsFromSynced(lyrics.lines, durationMs);
+  if (lyrics.kind === 'plain') return wordsFromPlain(lyrics.lines, durationMs);
   return [];
 }
 
-/** Timpa timing default dengan hasil tap, lalu jaga start tetap urut (syarat binary search). */
 export function applyTaps(base: Word[], taps: Taps): Word[] {
   const words = base.map((w, i): Word => {
     const t = taps[i];
@@ -112,7 +107,6 @@ export function applyTaps(base: Word[], taps: Taps): Word[] {
   return words;
 }
 
-/** Index kata terakhir dengan start <= pos, atau -1. */
 export function findActive(words: Word[], pos: number): number {
   let lo = 0;
   let hi = words.length - 1;
@@ -129,7 +123,6 @@ export function findActive(words: Word[], pos: number): number {
   return found;
 }
 
-/** Index kata ber-teks pertama mulai dari `from` ke arah `step`, atau -1. */
 export function seekLyric(words: Word[], from: number, step: 1 | -1): number {
   for (let i = from; i >= 0 && i < words.length; i += step) {
     if (words[i].text) return i;
@@ -137,10 +130,8 @@ export function seekLyric(words: Word[], from: number, step: 1 | -1): number {
   return -1;
 }
 
-/** Satu baris lirik: index kata pertama dan terakhir (inklusif) di array words. */
 export type LineGroup = { lineIndex: number; first: number; last: number };
 
-/** Kelompokkan kata ber-teks per baris. Baris kosong (penanda jeda) dilewati. */
 export function groupLines(words: Word[]): LineGroup[] {
   const lines: LineGroup[] = [];
   words.forEach((word, i) => {
@@ -152,13 +143,10 @@ export function groupLines(words: Word[]): LineGroup[] {
   return lines;
 }
 
-/** Posisi baris di `lines` yang memuat lineIndex, atau baris pertama setelahnya. */
 export function findLine(lines: LineGroup[], lineIndex: number): number {
   const exact = lines.findIndex((l) => l.lineIndex >= lineIndex);
   return exact < 0 ? lines.length - 1 : exact;
 }
-
-// ---------- penyimpanan per lagu ----------
 
 type StoredTaps = { wordCount: number; taps: Taps };
 
@@ -167,7 +155,7 @@ const offsetKey = (trackId: string) => `offset.${trackId}`;
 
 export function loadTaps(trackId: string, wordCount: number): Taps {
   const stored = readJSON<StoredTaps>(tapsKey(trackId));
-  // Jumlah kata berubah = lirik di LRCLIB berubah, rekaman lama tidak cocok lagi
+
   return stored?.wordCount === wordCount ? stored.taps : [];
 }
 

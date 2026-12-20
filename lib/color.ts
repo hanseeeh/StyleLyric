@@ -1,46 +1,42 @@
 export type RGB = [number, number, number];
 
-/** Satu set warna untuk satu baris: latar, teks, dan aksen (outline, bayangan, highlight). */
 export type Combo = { bg: string; fg: string; accent: string };
 
-export type ColorMode = "mix" | "album" | "preset";
-export const COLOR_MODES: ColorMode[] = ["mix", "album", "preset"];
+export type ColorMode = 'mix' | 'album' | 'preset';
+export const COLOR_MODES: ColorMode[] = ['mix', 'album', 'preset'];
 export const COLOR_MODE_LABEL: Record<ColorMode, string> = {
-  mix: "campur cover + heboh",
-  album: "dari cover album",
-  preset: "heboh",
+  mix: 'campur cover + heboh',
+  album: 'dari cover album',
+  preset: 'heboh',
 };
 
-/** Kontras minimum teks raksasa (WCAG large text = 3). */
 const MIN_CONTRAST = 3;
 
-/** Kombinasi tabrak warna yang sengaja ramai. Semua lolos kontras >= 3 (dicek di checkContrast). */
-export const PRESET_COMBOS: Combo[] = [
-  { bg: "#2323ff", fg: "#f4ff3a", accent: "#ff7ae0" }, // biru listrik + kuning asam
-  { bg: "#ff2e88", fg: "#0b0b3b", accent: "#dfff4f" }, // pink panas + navy + lime
-  { bg: "#c6ff00", fg: "#14002e", accent: "#d4006a" }, // lime + ungu gelap + magenta
-  { bg: "#ff5a1f", fg: "#1b0080", accent: "#ffffff" }, // oranye + ultramarine + putih
-  { bg: "#0d0d0d", fg: "#39ff14", accent: "#ff4fc3" }, // hitam + hijau neon
-  { bg: "#6a1bff", fg: "#ffe600", accent: "#5ff6ff" }, // ungu + kuning
-  { bg: "#00e0c6", fg: "#3a0019", accent: "#c4003d" }, // tosca + merah tua
-  { bg: "#ffe600", fg: "#c4001f", accent: "#0035d9" }, // kuning + merah
-  { bg: "#e8001c", fg: "#ffffff", accent: "#ffe14d" }, // merah + putih
-  { bg: "#f2f0e9", fg: "#0a0a0a", accent: "#e0006f" }, // kertas + hitam
-  { bg: "#0039e6", fg: "#ffb3dc", accent: "#fff200" }, // kobalt + pink
-  { bg: "#ff8fd8", fg: "#1d0099", accent: "#006b3c" }, // permen karet + biru
+const PRESET_COMBOS: Combo[] = [
+  { bg: '#2323ff', fg: '#f4ff3a', accent: '#ff7ae0' },
+  { bg: '#ff2e88', fg: '#0b0b3b', accent: '#dfff4f' },
+  { bg: '#c6ff00', fg: '#14002e', accent: '#d4006a' },
+  { bg: '#ff5a1f', fg: '#1b0080', accent: '#ffffff' },
+  { bg: '#0d0d0d', fg: '#39ff14', accent: '#ff4fc3' },
+  { bg: '#6a1bff', fg: '#ffe600', accent: '#5ff6ff' },
+  { bg: '#00e0c6', fg: '#3a0019', accent: '#c4003d' },
+  { bg: '#ffe600', fg: '#c4001f', accent: '#0035d9' },
+  { bg: '#e8001c', fg: '#ffffff', accent: '#ffe14d' },
+  { bg: '#f2f0e9', fg: '#0a0a0a', accent: '#e0006f' },
+  { bg: '#0039e6', fg: '#ffb3dc', accent: '#fff200' },
+  { bg: '#ff8fd8', fg: '#1d0099', accent: '#006b3c' },
 ];
 
-/** Warna stabilo untuk gaya "page". */
-export const HIGHLIGHTERS = ["#f5ff3b", "#ff9ee6", "#b6ff5c", "#ffbf5e", "#8df6ff"];
+export const HIGHLIGHTERS = ['#f5ff3b', '#ff9ee6', '#b6ff5c', '#ffbf5e', '#8df6ff'];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-export function hexToRgb(hex: string): RGB {
+function hexToRgb(hex: string): RGB {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-export function rgbToHsl([r, g, b]: RGB): [number, number, number] {
+function rgbToHsl([r, g, b]: RGB): [number, number, number] {
   r /= 255;
   g /= 255;
   b /= 255;
@@ -57,7 +53,7 @@ export function rgbToHsl([r, g, b]: RGB): [number, number, number] {
   return [h / 6, s, l];
 }
 
-export function hslToHex(h: number, s: number, l: number): string {
+function hslToHex(h: number, s: number, l: number): string {
   h = ((h % 1) + 1) % 1;
   const channel = (n: number) => {
     const k = (n + h * 12) % 12;
@@ -65,13 +61,12 @@ export function hslToHex(h: number, s: number, l: number): string {
     const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
     return Math.round(c * 255)
       .toString(16)
-      .padStart(2, "0");
+      .padStart(2, '0');
   };
   return `#${channel(0)}${channel(8)}${channel(4)}`;
 }
 
-/** Relative luminance WCAG. */
-export function luminance(hex: string): number {
+function luminance(hex: string): number {
   const linear = (c: number) => {
     const v = c / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -85,13 +80,11 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Teks hitam/putih yang paling kontras di atas `bg`. */
 export function textOn(bg: string): string {
-  return luminance(bg) > 0.179 ? "#0a0a0a" : "#fafafa";
+  return luminance(bg) > 0.179 ? '#0a0a0a' : '#fafafa';
 }
 
-/** Geser terang-gelap `color` sampai kontrasnya dengan `bg` cukup, hue tetap dipertahankan. */
-export function ensureContrast(color: string, bg: string, min = MIN_CONTRAST): string {
+function ensureContrast(color: string, bg: string, min = MIN_CONTRAST): string {
   if (contrast(color, bg) >= min) return color;
   const [h, s, l] = rgbToHsl(hexToRgb(color));
   const bgLum = luminance(bg);
@@ -101,21 +94,20 @@ export function ensureContrast(color: string, bg: string, min = MIN_CONTRAST): s
     const candidate = hslToHex(h, s, lighten ? l + (1 - l) * t : l * (1 - t));
     if (contrast(candidate, bg) >= min) return candidate;
   }
-  return lighten ? "#ffffff" : "#000000";
+  return lighten ? '#ffffff' : '#000000';
 }
 
-/** Warna dominan cover: bucket warna, diberi bobot saturasi supaya tidak selalu abu-abu. */
 export async function dominantColor(url: string): Promise<RGB> {
   const img = new Image();
-  img.crossOrigin = "anonymous";
+  img.crossOrigin = 'anonymous';
   img.src = url;
   await img.decode();
 
   const size = 32;
-  const canvas = document.createElement("canvas");
+  const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("canvas tidak tersedia");
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('canvas tidak tersedia');
   ctx.drawImage(img, 0, 0, size, size);
   const data = ctx.getImageData(0, 0, size, size).data;
 
@@ -153,10 +145,9 @@ function makeCombo(bg: string, fgHue: number, accentHue: number): Combo {
   };
 }
 
-/** Kombinasi dari warna cover: hue cover ditabrakkan dengan komplemen dan triad-nya. */
-export function albumCombos(rgb: RGB): Combo[] {
+function albumCombos(rgb: RGB): Combo[] {
   const [h, s0, l0] = rgbToHsl(rgb);
-  if (s0 < 0.12) return []; // cover hampir abu-abu, pakai preset saja
+  if (s0 < 0.12) return [];
   const s = Math.max(0.8, s0);
   return [
     makeCombo(hslToHex(h, s, clamp(l0, 0.4, 0.55)), h + 0.5, h + 0.33),
@@ -170,10 +161,9 @@ export function albumCombos(rgb: RGB): Combo[] {
 
 export function combosFor(mode: ColorMode, album: RGB | null): Combo[] {
   const fromAlbum = album ? albumCombos(album) : [];
-  if (mode === "preset" || !fromAlbum.length) return PRESET_COMBOS;
-  if (mode === "album") return fromAlbum;
+  if (mode === 'preset' || !fromAlbum.length) return PRESET_COMBOS;
+  if (mode === 'album') return fromAlbum;
   return fromAlbum.flatMap((combo, i) => [combo, PRESET_COMBOS[(i * 2) % PRESET_COMBOS.length]]);
 }
 
-/** Tukar latar dan teks, untuk efek strobe. */
 export const invertCombo = ({ bg, fg, accent }: Combo): Combo => ({ bg: fg, fg: bg, accent });

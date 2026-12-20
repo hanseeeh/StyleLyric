@@ -1,8 +1,8 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-archivo), "Arial Black", sans-serif;
+  --font-display: var(--font-archivo), 'Arial Black', sans-serif;
   --font-serif: var(--font-caslon), Georgia, serif;
 }
 
@@ -20,8 +20,6 @@ body {
   background: #000;
 }
 
-/* ---------- gaya teks poster ---------- */
-
 .text-outline {
   color: transparent;
   -webkit-text-stroke: max(2px, 0.03em) var(--fg);
@@ -36,19 +34,26 @@ body {
   text-shadow: 0.06em 0.06em 0 var(--accent);
 }
 
-/* ---------- gaya frames ---------- */
-
 @keyframes frame-pulse {
-  from { opacity: 0; scale: 1.12; }
+  from {
+    opacity: 0;
+    scale: 1.12;
+  }
 }
-.frame-pulse { animation: frame-pulse 260ms var(--ease-pop) both; }
-.frame-delay { animation-delay: 60ms; }
-
-/* ---------- gaya karaoke: stabilo menyapu kata aktif ---------- */
+.frame-pulse {
+  animation: frame-pulse 260ms var(--ease-pop) both;
+}
+.frame-delay {
+  animation-delay: 60ms;
+}
 
 @keyframes karaoke-sweep {
-  from { background-size: 0% 100%; }
-  to { background-size: 100% 100%; }
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
 }
 .karaoke-sweep {
   background-image: linear-gradient(var(--accent), var(--accent));
@@ -59,11 +64,11 @@ body {
   animation: karaoke-sweep var(--sweep-ms) linear both;
 }
 
-/* ---------- gaya halaman buku ---------- */
-
 .page-word {
   opacity: 0.18;
-  transition: opacity 400ms ease, background-color 180ms ease;
+  transition:
+    opacity 400ms ease,
+    background-color 180ms ease;
 }
 .page-line-active {
   opacity: 1;
@@ -72,45 +77,79 @@ body {
   background-color: var(--marker);
 }
 
-/* ---------- animasi masuk kata ----------
-   Masuk memakai `transform`, lalu "hold" pelan memakai `scale` (properti terpisah),
-   jadi kata tetap hidup selama ditahan tanpa bentrok dengan animasi masuk. */
-
 @keyframes hold {
-  from { scale: 1; }
-  to { scale: 1.07; }
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.07;
+  }
 }
 
 @keyframes enter-pop {
-  from { opacity: 0; transform: scale(0.8); }
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
 }
 @keyframes enter-rise {
-  from { opacity: 0; transform: translateY(45%); }
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+  }
 }
 @keyframes enter-drop {
-  from { opacity: 0; transform: translateY(-45%); }
+  from {
+    opacity: 0;
+    transform: translateY(-45%);
+  }
 }
 @keyframes enter-slam {
-  from { opacity: 0; transform: scale(1.9); }
-  65% { opacity: 1; transform: scale(0.95); }
+  from {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
 }
 @keyframes enter-stretch {
-  from { opacity: 0; transform: scaleX(0.15); }
+  from {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
 }
 @keyframes enter-squash {
-  from { opacity: 0; transform: scaleY(0.1); }
+  from {
+    opacity: 0;
+    transform: scaleY(0.1);
+  }
 }
 @keyframes enter-blur {
-  from { opacity: 0; filter: blur(24px); transform: scale(1.12); }
+  from {
+    opacity: 0;
+    filter: blur(24px);
+    transform: scale(1.12);
+  }
 }
 @keyframes enter-sweep-left {
-  from { opacity: 0; transform: translateX(-30%) skewX(14deg); }
+  from {
+    opacity: 0;
+    transform: translateX(-30%) skewX(14deg);
+  }
 }
 @keyframes enter-sweep-right {
-  from { opacity: 0; transform: translateX(30%) skewX(-14deg); }
+  from {
+    opacity: 0;
+    transform: translateX(30%) skewX(-14deg);
+  }
 }
 @keyframes enter-flip {
-  from { opacity: 0; transform: perspective(900px) rotateX(85deg); }
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(85deg);
+  }
 }
 
 .word-enter {
@@ -120,38 +159,79 @@ body {
   animation-fill-mode: both, both;
 }
 
-.enter-pop { animation-name: enter-pop, hold; }
-.enter-rise { animation-name: enter-rise, hold; }
-.enter-drop { animation-name: enter-drop, hold; }
-.enter-slam { animation-name: enter-slam, hold; --enter-ms: 220ms; }
-.enter-stretch { animation-name: enter-stretch, hold; }
-.enter-squash { animation-name: enter-squash, hold; }
-.enter-blur { animation-name: enter-blur, hold; --enter-ms: 200ms; }
-.enter-sweep-left { animation-name: enter-sweep-left, hold; }
-.enter-sweep-right { animation-name: enter-sweep-right, hold; }
-.enter-flip { animation-name: enter-flip, hold; --enter-ms: 200ms; }
-
-/* ---------- transisi warna latar per baris ---------- */
+.enter-pop {
+  animation-name: enter-pop, hold;
+}
+.enter-rise {
+  animation-name: enter-rise, hold;
+}
+.enter-drop {
+  animation-name: enter-drop, hold;
+}
+.enter-slam {
+  animation-name: enter-slam, hold;
+  --enter-ms: 220ms;
+}
+.enter-stretch {
+  animation-name: enter-stretch, hold;
+}
+.enter-squash {
+  animation-name: enter-squash, hold;
+}
+.enter-blur {
+  animation-name: enter-blur, hold;
+  --enter-ms: 200ms;
+}
+.enter-sweep-left {
+  animation-name: enter-sweep-left, hold;
+}
+.enter-sweep-right {
+  animation-name: enter-sweep-right, hold;
+}
+.enter-flip {
+  animation-name: enter-flip, hold;
+  --enter-ms: 200ms;
+}
 
 @keyframes wipe-circle {
-  from { clip-path: circle(0% at 50% 50%); }
-  to { clip-path: circle(75% at 50% 50%); }
+  from {
+    clip-path: circle(0% at 50% 50%);
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
 }
 @keyframes wipe-left {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 @keyframes wipe-right {
-  from { clip-path: inset(0 0 0 100%); }
-  to { clip-path: inset(0); }
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 @keyframes wipe-up {
-  from { clip-path: inset(100% 0 0 0); }
-  to { clip-path: inset(0); }
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 @keyframes wipe-down {
-  from { clip-path: inset(0 0 100% 0); }
-  to { clip-path: inset(0); }
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 .bg-wipe {
@@ -160,69 +240,141 @@ body {
   animation-fill-mode: both;
 }
 
-.wipe-circle { animation-name: wipe-circle; }
-.wipe-left { animation-name: wipe-left; }
-.wipe-right { animation-name: wipe-right; }
-.wipe-up { animation-name: wipe-up; }
-.wipe-down { animation-name: wipe-down; }
-
-/* ---------- visual instrumental ---------- */
+.wipe-circle {
+  animation-name: wipe-circle;
+}
+.wipe-left {
+  animation-name: wipe-left;
+}
+.wipe-right {
+  animation-name: wipe-right;
+}
+.wipe-up {
+  animation-name: wipe-up;
+}
+.wipe-down {
+  animation-name: wipe-down;
+}
 
 @keyframes fade-in {
-  from { opacity: 0; scale: 0.96; }
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
 }
 @keyframes eq {
-  from { transform: scaleY(0.08); }
-  to { transform: scaleY(1); }
+  from {
+    transform: scaleY(0.08);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
 @keyframes ripple {
-  from { transform: scale(0.15); opacity: 0.9; }
-  to { transform: scale(1.5); opacity: 0; }
+  from {
+    transform: scale(0.15);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
 }
 @keyframes breathe {
-  0%, 100% { scale: 0.85; }
-  50% { scale: 1.1; }
+  0%,
+  100% {
+    scale: 0.85;
+  }
+  50% {
+    scale: 1.1;
+  }
 }
 @keyframes spin {
-  to { rotate: 360deg; }
+  to {
+    rotate: 360deg;
+  }
 }
 @keyframes marquee {
-  to { transform: translateX(-50%); }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
-.fade-in { animation: fade-in 500ms var(--ease-pop) both; }
-
-/* ---------- judul awal lagu ---------- */
+.fade-in {
+  animation: fade-in 500ms var(--ease-pop) both;
+}
 
 @keyframes intro-in {
-  from { clip-path: circle(0% at 50% 50%); }
-  to { clip-path: circle(75% at 50% 50%); }
+  from {
+    clip-path: circle(0% at 50% 50%);
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
 }
 @keyframes intro-out {
-  to { opacity: 0; scale: 1.06; filter: blur(6px); }
+  to {
+    opacity: 0;
+    scale: 1.06;
+    filter: blur(6px);
+  }
 }
 @keyframes intro-line {
-  from { opacity: 0; translate: 0 0.6em; }
+  from {
+    opacity: 0;
+    translate: 0 0.6em;
+  }
 }
-.intro-in { animation: intro-in 600ms cubic-bezier(0.65, 0, 0.35, 1) both; }
-.intro-out { animation: intro-out var(--exit-ms) ease-in both; }
-.intro-line { animation: intro-line 600ms var(--ease-pop) 120ms both; }
+.intro-in {
+  animation: intro-in 600ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.intro-out {
+  animation: intro-out var(--exit-ms) ease-in both;
+}
+.intro-line {
+  animation: intro-line 600ms var(--ease-pop) 120ms both;
+}
 
-.eq-bar { animation: eq var(--duration) ease-in-out var(--delay) infinite alternate; }
-.ripple { animation: ripple 3.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite both; }
-.breathe { animation: breathe 2.4s ease-in-out infinite; }
-.spin-slow { animation: spin 24s linear infinite; }
-.marquee { animation: marquee 22s linear infinite; }
+.eq-bar {
+  animation: eq var(--duration) ease-in-out var(--delay) infinite alternate;
+}
+.ripple {
+  animation: ripple 3.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite both;
+}
+.breathe {
+  animation: breathe 2.4s ease-in-out infinite;
+}
+.spin-slow {
+  animation: spin 24s linear infinite;
+}
+.marquee {
+  animation: marquee 22s linear infinite;
+}
 
 @keyframes stripes {
-  to { background-position: 21vmin 0; }
+  to {
+    background-position: 21vmin 0;
+  }
 }
 @keyframes grid-dot {
-  0%, 100% { scale: 0.2; border-radius: 50%; rotate: 0deg; }
-  50% { scale: 1; border-radius: 15%; rotate: 90deg; }
+  0%,
+  100% {
+    scale: 0.2;
+    border-radius: 50%;
+    rotate: 0deg;
+  }
+  50% {
+    scale: 1;
+    border-radius: 15%;
+    rotate: 90deg;
+  }
 }
-.stripes { animation: stripes 1.2s linear infinite; }
-.grid-dot { animation: grid-dot 1.8s ease-in-out infinite; }
+.stripes {
+  animation: stripes 1.2s linear infinite;
+}
+.grid-dot {
+  animation: grid-dot 1.8s ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .word-enter,

@@ -1,11 +1,9 @@
-import type { Snapshot } from "./spotify";
+import type { Snapshot } from './spotify';
 
-/** Posisi lagu yang bisa diinterpolasi di antara dua polling. */
 export type Clock = { progressMs: number; fetchedAt: number; isPlaying: boolean };
 
-/** Selisih lebih dari ini dianggap seek/skip, langsung sinkron ulang. */
 const SEEK_THRESHOLD_MS = 1500;
-/** Porsi drift kecil yang dikoreksi per polling, supaya kata tidak lompat-lompat. */
+
 const DRIFT_BLEND = 0.25;
 
 export const clockAt = (clock: Clock, now: number): number =>

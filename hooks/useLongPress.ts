@@ -1,8 +1,7 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from 'react';
 
-/** Handler pointer untuk tekan-lama, berguna di tablet yang tidak punya keyboard. */
 export function useLongPress(onLongPress: () => void, delayMs = 650) {
   const timer = useRef<number | undefined>(undefined);
   const callback = useRef(onLongPress);

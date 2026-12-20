@@ -1,10 +1,9 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
-const ACTIVITY_EVENTS = ["pointermove", "pointerdown", "keydown"] as const;
+const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown'] as const;
 
-/** true selama user masih bergerak/menekan tombol dalam `timeoutMs` terakhir. */
 export function useUserActive(timeoutMs: number): boolean {
   const [active, setActive] = useState(true);
 

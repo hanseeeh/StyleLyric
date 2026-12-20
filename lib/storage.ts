@@ -1,5 +1,4 @@
-/** localStorage dengan prefix app, aman dipanggil saat storage tidak tersedia. */
-const PREFIX = "stylelyric.";
+const PREFIX = 'stylelyric.';
 
 export function readString(key: string): string | null {
   try {

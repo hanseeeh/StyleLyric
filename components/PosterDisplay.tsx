@@ -1,21 +1,21 @@
-"use client";
+'use client';
 
-import { MEASURE_PX, useFitText } from "@/hooks/useFitText";
-import type { Enter, Place, TextStyle } from "@/lib/scenes";
+import { MEASURE_PX, useFitText } from '@/hooks/useFitText';
+import type { Enter, Place, TextStyle } from '@/lib/scenes';
 
 type Props = {
   text: string | null;
-  /** Ganti key = animasi masuk diputar ulang. */
+
   wordKey: number;
   enter: Enter;
   tilt: number;
   textStyle: TextStyle;
   place: Place;
-  /** Kata penekanan (akhir baris) tampil dengan warna aksen. */
+
   emphasis: boolean;
-  /** Kata redup saat jeda pendek. */
+
   dimmed?: boolean;
-  /** Mode rekam: kata berikutnya yang harus di-tap. */
+
   hint?: string | null;
 };
 
@@ -25,29 +25,28 @@ const CORNER_WIDTH_RATIO = 0.84;
 const DIMMED_OPACITY = 0.15;
 
 const PLACE_CLASS: Record<Place, string> = {
-  center: "items-center justify-center",
-  "top-left": "items-start justify-start",
-  "top-right": "items-start justify-end",
-  "bottom-left": "items-end justify-start",
-  "bottom-right": "items-end justify-end",
+  center: 'items-center justify-center',
+  'top-left': 'items-start justify-start',
+  'top-right': 'items-start justify-end',
+  'bottom-left': 'items-end justify-start',
+  'bottom-right': 'items-end justify-end',
 };
 
 const TEXT_STYLE_CLASS: Record<TextStyle, string> = {
-  solid: "",
-  accent: "text-accent",
-  outline: "text-outline",
-  shadow: "text-shadow-pop",
+  solid: '',
+  accent: 'text-accent',
+  outline: 'text-outline',
+  shadow: 'text-shadow-pop',
 };
 
 function textStyleClass(style: TextStyle, emphasis: boolean): string {
   if (!emphasis) return TEXT_STYLE_CLASS[style];
-  return style === "outline" ? "text-outline text-outline-accent" : "text-accent";
+  return style === 'outline' ? 'text-outline text-outline-accent' : 'text-accent';
 }
 
-/** Gaya poster: satu kata raksasa per layar. */
 export default function PosterDisplay(props: Props) {
   const { text, wordKey, enter, tilt, textStyle, place, emphasis, dimmed, hint } = props;
-  const maxWidth = place === "center" ? CENTER_WIDTH_RATIO : CORNER_WIDTH_RATIO;
+  const maxWidth = place === 'center' ? CENTER_WIDTH_RATIO : CORNER_WIDTH_RATIO;
   const { measureRef, fontSize } = useFitText(text, maxWidth, MAX_HEIGHT_RATIO);
 
   const textClass = `whitespace-nowrap font-display uppercase leading-none ${textStyleClass(textStyle, emphasis)}`;
@@ -65,7 +64,7 @@ export default function PosterDisplay(props: Props) {
 
       {text && (
         <div
-          className="transition-opacity duration-300"
+          className='transition-opacity duration-300'
           style={{ rotate: `${tilt}deg`, opacity: dimmed ? DIMMED_OPACITY : 1 }}
         >
           <span key={wordKey} className={`word-enter enter-${enter} block ${textClass}`} style={{ fontSize }}>
@@ -75,8 +74,8 @@ export default function PosterDisplay(props: Props) {
       )}
 
       {hint && (
-        <div className="absolute bottom-28 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-4 py-1.5 font-sans text-sm text-white">
-          berikutnya: <span className="font-semibold">{hint}</span>
+        <div className='absolute bottom-28 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-4 py-1.5 font-sans text-sm text-white'>
+          berikutnya: <span className='font-semibold'>{hint}</span>
         </div>
       )}
     </div>

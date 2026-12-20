@@ -1,5 +1,5 @@
-const DB_NAME = "stylelyric";
-const STORE = "kv";
+const DB_NAME = 'stylelyric';
+const STORE = 'kv';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -27,7 +27,7 @@ export async function idbGet<T>(key: string): Promise<T | undefined> {
 export async function idbSet(key: string, value: unknown): Promise<void> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, "readwrite");
+    const tx = db.transaction(STORE, 'readwrite');
     tx.objectStore(STORE).put(value, key);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);

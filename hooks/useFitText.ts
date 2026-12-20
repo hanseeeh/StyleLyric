@@ -1,14 +1,10 @@
-"use client";
+'use client';
 
-import { useLayoutEffect, useRef, useState } from "react";
-import { useViewportVersion } from "./useViewportVersion";
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useViewportVersion } from './useViewportVersion';
 
 export const MEASURE_PX = 100;
 
-/**
- * Hitung font-size supaya `text` muat di (lebar layar × maxWidth, tinggi layar × maxHeight).
- * Pasang `measureRef` ke elemen tak terlihat yang merender teks yang sama di font-size MEASURE_PX.
- */
 export function useFitText(text: string | null, maxWidth: number, maxHeight: number) {
   const measureRef = useRef<HTMLSpanElement>(null);
   const [fontSize, setFontSize] = useState(MEASURE_PX);

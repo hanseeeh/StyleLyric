@@ -1,13 +1,9 @@
-"use client";
+'use client';
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef } from 'react';
 
-export type KeyBindings = Record<string, (event: KeyboardEvent) => void>;
+type KeyBindings = Record<string, (event: KeyboardEvent) => void>;
 
-/**
- * Pasang shortcut keyboard global. Key memakai event.key lowercase ("f", " ", "escape").
- * Tombol yang ditahan diabaikan kecuali ada di `repeatable`.
- */
 export function useKeyboard(bindings: KeyBindings, repeatable: readonly string[] = []) {
   const bindingsRef = useRef(bindings);
   const repeatableRef = useRef(repeatable);
@@ -24,7 +20,7 @@ export function useKeyboard(bindings: KeyBindings, repeatable: readonly string[]
       if (event.repeat && !repeatableRef.current.includes(key)) return;
       bindingsRef.current[key]?.(event);
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 }
