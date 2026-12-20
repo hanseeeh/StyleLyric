@@ -5,6 +5,12 @@
   --font-display: var(--font-archivo), "Arial Black", sans-serif;
 }
 
+:root {
+  --ease-pop: cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --ease-wipe: cubic-bezier(0.7, 0, 0.2, 1);
+  --enter-ms: 150ms;
+}
+
 html,
 body {
   height: 100%;
@@ -13,17 +19,108 @@ body {
   background: #000;
 }
 
-@keyframes word-in {
-  from {
-    opacity: 0;
-    transform: scale(0.82);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: max(2px, 0.03em) var(--fg);
 }
 
-.word-in {
-  animation: word-in 120ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+/* ---------- animasi masuk kata ----------
+   Masuk memakai `transform`, lalu "hold" pelan memakai `scale` (properti terpisah),
+   jadi kata tetap hidup selama ditahan tanpa bentrok dengan animasi masuk. */
+
+@keyframes hold {
+  from { scale: 1; }
+  to { scale: 1.07; }
+}
+
+@keyframes enter-pop {
+  from { opacity: 0; transform: scale(0.8); }
+}
+@keyframes enter-rise {
+  from { opacity: 0; transform: translateY(45%); }
+}
+@keyframes enter-drop {
+  from { opacity: 0; transform: translateY(-45%); }
+}
+@keyframes enter-slam {
+  from { opacity: 0; transform: scale(1.9); }
+  65% { opacity: 1; transform: scale(0.95); }
+}
+@keyframes enter-stretch {
+  from { opacity: 0; transform: scaleX(0.15); }
+}
+@keyframes enter-squash {
+  from { opacity: 0; transform: scaleY(0.1); }
+}
+@keyframes enter-blur {
+  from { opacity: 0; filter: blur(24px); transform: scale(1.12); }
+}
+@keyframes enter-sweep-left {
+  from { opacity: 0; transform: translateX(-30%) skewX(14deg); }
+}
+@keyframes enter-sweep-right {
+  from { opacity: 0; transform: translateX(30%) skewX(-14deg); }
+}
+@keyframes enter-flip {
+  from { opacity: 0; transform: perspective(900px) rotateX(85deg); }
+}
+
+.word-enter {
+  animation-duration: var(--enter-ms), 4s;
+  animation-timing-function: var(--ease-pop), ease-out;
+  animation-delay: 0s, var(--enter-ms);
+  animation-fill-mode: both, both;
+}
+
+.enter-pop { animation-name: enter-pop, hold; }
+.enter-rise { animation-name: enter-rise, hold; }
+.enter-drop { animation-name: enter-drop, hold; }
+.enter-slam { animation-name: enter-slam, hold; --enter-ms: 220ms; }
+.enter-stretch { animation-name: enter-stretch, hold; }
+.enter-squash { animation-name: enter-squash, hold; }
+.enter-blur { animation-name: enter-blur, hold; --enter-ms: 200ms; }
+.enter-sweep-left { animation-name: enter-sweep-left, hold; }
+.enter-sweep-right { animation-name: enter-sweep-right, hold; }
+.enter-flip { animation-name: enter-flip, hold; --enter-ms: 200ms; }
+
+/* ---------- transisi warna latar per baris ---------- */
+
+@keyframes wipe-circle {
+  from { clip-path: circle(0% at 50% 50%); }
+  to { clip-path: circle(75% at 50% 50%); }
+}
+@keyframes wipe-left {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes wipe-right {
+  from { clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0); }
+}
+@keyframes wipe-up {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes wipe-down {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
+
+.bg-wipe {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-wipe);
+  animation-fill-mode: both;
+}
+
+.wipe-circle { animation-name: wipe-circle; }
+.wipe-left { animation-name: wipe-left; }
+.wipe-right { animation-name: wipe-right; }
+.wipe-up { animation-name: wipe-up; }
+.wipe-down { animation-name: wipe-down; }
+
+@media (prefers-reduced-motion: reduce) {
+  .word-enter,
+  .bg-wipe {
+    animation: none;
+  }
 }

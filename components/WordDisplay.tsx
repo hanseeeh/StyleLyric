@@ -1,64 +1,65 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { useViewportVersion } from "@/hooks/useViewportVersion";
+import type { Enter } from "@/lib/scenes";
 
 type Props = {
   text: string | null;
+  /** Ganti key = animasi masuk diputar ulang. */
   wordKey: number;
-  bg: string;
-  fg: string;
-  /** Mode rekam: kata berikutnya yang harus di-tap */
+  enter: Enter;
+  tilt: number;
+  outline: boolean;
+  /** Kata redup saat jeda pendek. */
+  dimmed?: boolean;
+  /** Mode rekam: kata berikutnya yang harus di-tap. */
   hint?: string | null;
 };
 
-const MAX_W = 0.9;
-const MAX_H = 0.6;
+const MEASURE_PX = 100;
+const MAX_WIDTH_RATIO = 0.9;
+const MAX_HEIGHT_RATIO = 0.6;
+const DIMMED_OPACITY = 0.15;
 
-export default function WordDisplay({ text, wordKey, bg, fg, hint }: Props) {
+export default function WordDisplay({ text, wordKey, enter, tilt, outline, dimmed, hint }: Props) {
   const measureRef = useRef<HTMLSpanElement>(null);
-  const [size, setSize] = useState(100);
-  const [viewportTick, setViewportTick] = useState(0);
+  const [fontSize, setFontSize] = useState(MEASURE_PX);
+  const viewport = useViewportVersion();
 
+  // Ukur kata di font 100px, lalu skala supaya pas lebar dan tinggi layar
   useLayoutEffect(() => {
-    const bump = () => setViewportTick((v) => v + 1);
-    window.addEventListener("resize", bump);
-    document.fonts?.ready.then(bump);
-    return () => window.removeEventListener("resize", bump);
-  }, []);
+    const el = measureRef.current;
+    if (!el || !text) return;
+    const scale = Math.min(
+      (window.innerWidth * MAX_WIDTH_RATIO) / (el.offsetWidth || 1),
+      (window.innerHeight * MAX_HEIGHT_RATIO) / (el.offsetHeight || 1),
+    );
+    setFontSize(scale * MEASURE_PX);
+  }, [text, viewport]);
 
-  // Ukur kata di font-size 100px, lalu skala supaya pas lebar/tinggi layar
-  useLayoutEffect(() => {
-    const m = measureRef.current;
-    if (!m || !text) return;
-    const w = m.offsetWidth || 1;
-    const h = m.offsetHeight || 1;
-    setSize(Math.min((window.innerWidth * MAX_W) / w, (window.innerHeight * MAX_H) / h) * 100);
-  }, [text, viewportTick]);
+  const textClass = `whitespace-nowrap font-display uppercase leading-none ${outline ? "text-outline" : ""}`;
 
   return (
-    <div
-      className="fixed inset-0 flex items-center justify-center overflow-hidden transition-colors duration-100"
-      style={{ background: bg, color: fg }}
-    >
+    <div className="absolute inset-0 flex items-center justify-center">
       <span
         ref={measureRef}
         aria-hidden
-        className="pointer-events-none invisible absolute whitespace-nowrap font-display uppercase leading-none"
-        style={{ fontSize: 100 }}
+        className={`pointer-events-none invisible absolute ${textClass}`}
+        style={{ fontSize: MEASURE_PX }}
       >
         {text}
       </span>
 
-      {text ? (
-        <span
-          key={wordKey}
-          className="word-in whitespace-nowrap font-display uppercase leading-none"
-          style={{ fontSize: size }}
+      {text && (
+        <div
+          className="transition-opacity duration-300"
+          style={{ rotate: `${tilt}deg`, opacity: dimmed ? DIMMED_OPACITY : 1 }}
         >
-          {text}
-        </span>
-      ) : (
-        <span className="text-4xl tracking-[0.5em] opacity-40">•••</span>
+          <span key={wordKey} className={`word-enter enter-${enter} block ${textClass}`} style={{ fontSize }}>
+            {text}
+          </span>
+        </div>
       )}
 
       {hint && (

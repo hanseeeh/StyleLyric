@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import ColorStage from "@/components/ColorStage";
 import Controls from "@/components/Controls";
 import IdleScreen from "@/components/IdleScreen";
 import LoginScreen from "@/components/LoginScreen";
@@ -18,6 +19,7 @@ import { linePalette, PRESET, textOn } from "@/lib/color";
 import { formatSigned, formatTime } from "@/lib/format";
 import { toggleFullscreen } from "@/lib/fullscreen";
 import type { Lyrics } from "@/lib/lyrics";
+import { enterFor, hashString, sceneForLine } from "@/lib/scenes";
 import type { Track } from "@/lib/spotify";
 import { buildWords } from "@/lib/timing";
 
@@ -127,27 +129,36 @@ export default function Home() {
   if (!authed) return <LoginScreen />;
 
   const reason = idleReason(track, isPlaying, lyrics, words.length);
-  const displayIndex = recorder.recording ? recorder.lastTapped : activeIndex;
-  const word = words[displayIndex];
-  const showWord = recorder.recording || gap === null;
-  const bg = palette[(word?.lineIndex ?? 0) % palette.length];
+  const seed = track ? hashString(track.id) : 0;
+  const colorOfLine = (lineIndex: number) => palette[(seed + Math.max(0, lineIndex)) % palette.length];
+
+  const renderLyric = () => {
+    const displayIndex = recorder.recording ? recorder.lastTapped : activeIndex;
+    const word = words[displayIndex];
+    const scene = sceneForLine(seed, word?.lineIndex ?? 0);
+    const bg = colorOfLine(word?.lineIndex ?? 0);
+
+    return (
+      <ColorStage bg={bg} fg={textOn(bg)} wipe={scene.wipe}>
+        <WordDisplay
+          text={word?.text || null}
+          wordKey={displayIndex}
+          enter={word ? enterFor(scene, word) : "pop"}
+          tilt={scene.tilt}
+          outline={scene.outline}
+          dimmed={!recorder.recording && gap !== null}
+          hint={recorder.recording ? recorder.nextText : null}
+        />
+      </ColorStage>
+    );
+  };
 
   return (
     <main
       className={`h-dvh w-screen select-none ${userActive || recorder.recording ? "" : "cursor-none"}`}
       onDoubleClick={toggleFullscreen}
     >
-      {reason ? (
-        <IdleScreen track={track} message={error ?? reason} />
-      ) : (
-        <WordDisplay
-          text={showWord ? word?.text || null : null}
-          wordKey={displayIndex}
-          bg={bg}
-          fg={textOn(bg)}
-          hint={recorder.recording ? recorder.nextText : null}
-        />
-      )}
+      {reason ? <IdleScreen track={track} message={error ?? reason} /> : renderLyric()}
 
       <Controls
         visible={userActive}

@@ -7,6 +7,8 @@ export type Word = {
   start: number;
   end: number;
   lineIndex: number;
+  indexInLine: number;
+  isLineEnd: boolean;
   tapped?: boolean;
 };
 
@@ -35,7 +37,14 @@ function pushLine(out: Word[], words: string[], start: number, duration: number,
   let t = start;
   words.forEach((text, i) => {
     const span = (duration * weights[i]) / totalWeight;
-    out.push({ text, start: t, end: t + span, lineIndex });
+    out.push({
+      text,
+      start: t,
+      end: t + span,
+      lineIndex,
+      indexInLine: i,
+      isLineEnd: i === words.length - 1,
+    });
     t += span;
   });
 }
@@ -46,7 +55,7 @@ function wordsFromSynced(lines: { time: number; text: string }[], durationMs: nu
     const words = splitWords(line.text);
     if (!words.length) {
       // Baris kosong di LRC = penanda jeda
-      out.push({ text: "", start: line.time, end: line.time, lineIndex: i });
+      out.push({ text: "", start: line.time, end: line.time, lineIndex: i, indexInLine: 0, isLineEnd: true });
       return;
     }
     const nextLineAt = i + 1 < lines.length ? lines[i + 1].time : durationMs;
