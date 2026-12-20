@@ -21,5 +21,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!unlock|api/unlock|_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  // icon dan apple-icon dibiarkan terbuka supaya favicon tampil juga di halaman unlock
+  matcher: ["/((?!unlock|api/unlock|_next/static|_next/image|favicon.ico|icon|apple-icon|robots.txt).*)"],
 };
