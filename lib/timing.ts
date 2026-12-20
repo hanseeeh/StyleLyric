@@ -1,150 +1,157 @@
 import type { Lyrics } from "./lyrics";
+import { readJSON, readString, removeKey, writeJSON, writeString } from "./storage";
 
 export type Word = {
   text: string;
+  /** ms, dalam waktu lagu (sudah termasuk offset kalau dari tap) */
   start: number;
   end: number;
   lineIndex: number;
   tapped?: boolean;
 };
 
+/** Waktu tap per index kata, null = belum direkam. */
 export type Taps = (number | null)[];
 
 const MS_PER_CHAR = 110;
 const MIN_LINE_MS = 1200;
+const MIN_WORD_SPAN_MS = 200;
 const TAPPED_MAX_HOLD_MS = 3000;
+const LAST_TAPPED_HOLD_MS = 1500;
 
-const splitWords = (text: string) =>
-  text
+const EDGE_PUNCTUATION = /^[("'“‘[]+|[,.;:)"'”’\]]+$/g;
+
+function splitWords(text: string): string[] {
+  return text
     .split(/\s+/)
-    .map((w) => w.replace(/^[("'“‘[]+|[,.;:)"'”’\]]+$/g, "") || w)
+    .map((w) => w.replace(EDGE_PUNCTUATION, "") || w)
     .filter(Boolean);
+}
 
-function distribute(out: Word[], words: string[], start: number, dur: number, lineIndex: number) {
+/** Bagi durasi baris ke tiap kata, proporsional panjang karakter. */
+function pushLine(out: Word[], words: string[], start: number, duration: number, lineIndex: number) {
   const weights = words.map((w) => w.length + 1);
-  const total = weights.reduce((a, b) => a + b, 0);
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
   let t = start;
   words.forEach((text, i) => {
-    const d = (dur * weights[i]) / total;
-    out.push({ text, start: t, end: t + d, lineIndex });
-    t += d;
+    const span = (duration * weights[i]) / totalWeight;
+    out.push({ text, start: t, end: t + span, lineIndex });
+    t += span;
   });
 }
 
-/** Timing default: kata dalam satu baris dibagi proporsional panjang karakter. */
-export function buildWords(lyrics: Lyrics, durationMs: number): Word[] {
+function wordsFromSynced(lines: { time: number; text: string }[], durationMs: number): Word[] {
   const out: Word[] = [];
-
-  if (lyrics.kind === "synced") {
-    const lines = lyrics.lines;
-    lines.forEach((ln, i) => {
-      const next = i + 1 < lines.length ? lines[i + 1].time : durationMs;
-      const words = splitWords(ln.text);
-      if (!words.length) {
-        out.push({ text: "", start: ln.time, end: ln.time, lineIndex: i });
-        return;
-      }
-      // Batasi durasi baris supaya kata tidak melar di jeda instrumental panjang
-      const natural = Math.max(MIN_LINE_MS, words.join(" ").length * MS_PER_CHAR);
-      const dur = Math.max(200, Math.min(next - ln.time, natural));
-      distribute(out, words, ln.time, dur, i);
-    });
-  } else if (lyrics.kind === "plain") {
-    // Tanpa timestamp: sebar baris merata sepanjang lagu (estimasi kasar, bisa dikoreksi lewat tap)
-    const lines = lyrics.lines;
-    const weight = (l: string) => l.length + 8;
-    const total = lines.reduce((a, l) => a + weight(l), 0);
-    const usable = durationMs * 0.9;
-    let t = durationMs * 0.05;
-    lines.forEach((ln, i) => {
-      const d = (usable * weight(ln)) / total;
-      const words = splitWords(ln);
-      if (words.length) distribute(out, words, t, d * 0.9, i);
-      t += d;
-    });
-  }
-
+  lines.forEach((line, i) => {
+    const words = splitWords(line.text);
+    if (!words.length) {
+      // Baris kosong di LRC = penanda jeda
+      out.push({ text: "", start: line.time, end: line.time, lineIndex: i });
+      return;
+    }
+    const nextLineAt = i + 1 < lines.length ? lines[i + 1].time : durationMs;
+    // Durasi dibatasi supaya kata tidak melar sepanjang jeda instrumental
+    const natural = Math.max(MIN_LINE_MS, words.join(" ").length * MS_PER_CHAR);
+    const duration = Math.max(MIN_WORD_SPAN_MS, Math.min(nextLineAt - line.time, natural));
+    pushLine(out, words, line.time, duration, i);
+  });
   return out;
 }
 
-/** Timpa timing default dengan hasil rekaman tap, lalu pastikan start tetap urut (untuk binary search). */
+/** Lirik tanpa timestamp: baris disebar merata sepanjang lagu. Kasar, bisa dikoreksi lewat tap. */
+function wordsFromPlain(lines: string[], durationMs: number): Word[] {
+  const out: Word[] = [];
+  const weight = (line: string) => line.length + 8;
+  const totalWeight = lines.reduce((sum, l) => sum + weight(l), 0);
+  const usable = durationMs * 0.9;
+  let t = durationMs * 0.05;
+  lines.forEach((line, i) => {
+    const span = (usable * weight(line)) / totalWeight;
+    const words = splitWords(line);
+    if (words.length) pushLine(out, words, t, span * 0.9, i);
+    t += span;
+  });
+  return out;
+}
+
+export function buildWords(lyrics: Lyrics, durationMs: number): Word[] {
+  if (lyrics.kind === "synced") return wordsFromSynced(lyrics.lines, durationMs);
+  if (lyrics.kind === "plain") return wordsFromPlain(lyrics.lines, durationMs);
+  return [];
+}
+
+/** Timpa timing default dengan hasil tap, lalu jaga start tetap urut (syarat binary search). */
 export function applyTaps(base: Word[], taps: Taps): Word[] {
-  const ws = base.map((w, i): Word => {
+  const words = base.map((w, i): Word => {
     const t = taps[i];
     return t == null ? { ...w } : { ...w, start: t, end: t + (w.end - w.start), tapped: true };
   });
 
-  for (let i = 1; i < ws.length; i++) {
-    if (ws[i].start < ws[i - 1].start) {
-      const d = ws[i].end - ws[i].start;
-      ws[i].start = ws[i - 1].start;
-      ws[i].end = ws[i].start + d;
-    }
+  for (let i = 1; i < words.length; i++) {
+    if (words[i].start >= words[i - 1].start) continue;
+    const span = words[i].end - words[i].start;
+    words[i].start = words[i - 1].start;
+    words[i].end = words[i].start + span;
   }
 
-  for (let i = 0; i < ws.length; i++) {
-    if (!ws[i].tapped) continue;
-    const next = ws[i + 1];
-    ws[i].end = next ? Math.min(next.start, ws[i].start + TAPPED_MAX_HOLD_MS) : ws[i].start + 1500;
-  }
+  words.forEach((w, i) => {
+    if (!w.tapped) return;
+    const next = words[i + 1];
+    w.end = next ? Math.min(next.start, w.start + TAPPED_MAX_HOLD_MS) : w.start + LAST_TAPPED_HOLD_MS;
+  });
 
-  return ws;
+  return words;
 }
 
 /** Index kata terakhir dengan start <= pos, atau -1. */
 export function findActive(words: Word[], pos: number): number {
   let lo = 0;
   let hi = words.length - 1;
-  let ans = -1;
+  let found = -1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     if (words[mid].start <= pos) {
-      ans = mid;
+      found = mid;
       lo = mid + 1;
     } else {
       hi = mid - 1;
     }
   }
-  return ans;
+  return found;
 }
 
-export function formatTime(ms: number): string {
-  const total = Math.max(0, ms) / 1000;
-  const m = Math.floor(total / 60);
-  const s = Math.floor(total % 60);
-  const t = Math.floor((total * 10) % 10);
-  return `${m}:${String(s).padStart(2, "0")}.${t}`;
+/** Index kata ber-teks pertama mulai dari `from` ke arah `step`, atau -1. */
+export function seekLyric(words: Word[], from: number, step: 1 | -1): number {
+  for (let i = from; i >= 0 && i < words.length; i += step) {
+    if (words[i].text) return i;
+  }
+  return -1;
 }
 
-// ---- penyimpanan per track id (localStorage) ----
+// ---------- penyimpanan per lagu ----------
 
-type StoredTaps = { n: number; taps: Taps };
+type StoredTaps = { wordCount: number; taps: Taps };
+
+const tapsKey = (trackId: string) => `taps.${trackId}`;
+const offsetKey = (trackId: string) => `offset.${trackId}`;
 
 export function loadTaps(trackId: string, wordCount: number): Taps {
-  try {
-    const raw = localStorage.getItem(`stylelyric.taps.${trackId}`);
-    if (!raw) return [];
-    const s = JSON.parse(raw) as StoredTaps;
-    // Kalau jumlah kata berubah (lirik di LRCLIB berubah), rekaman lama tidak valid
-    return s.n === wordCount ? s.taps : [];
-  } catch {
-    return [];
-  }
+  const stored = readJSON<StoredTaps>(tapsKey(trackId));
+  // Jumlah kata berubah = lirik di LRCLIB berubah, rekaman lama tidak cocok lagi
+  return stored?.wordCount === wordCount ? stored.taps : [];
 }
 
-export function saveTaps(trackId: string, wordCount: number, taps: Taps) {
-  const key = `stylelyric.taps.${trackId}`;
-  if (taps.every((t) => t == null)) localStorage.removeItem(key);
-  else localStorage.setItem(key, JSON.stringify({ n: wordCount, taps } satisfies StoredTaps));
+export function saveTaps(trackId: string, wordCount: number, taps: Taps): void {
+  if (taps.every((t) => t == null)) removeKey(tapsKey(trackId));
+  else writeJSON(tapsKey(trackId), { wordCount, taps } satisfies StoredTaps);
 }
 
 export function loadOffset(trackId: string): number {
-  const v = Number(localStorage.getItem(`stylelyric.offset.${trackId}`));
-  return Number.isFinite(v) ? v : 0;
+  const value = Number(readString(offsetKey(trackId)));
+  return Number.isFinite(value) ? value : 0;
 }
 
-export function saveOffset(trackId: string, ms: number) {
-  const key = `stylelyric.offset.${trackId}`;
-  if (ms === 0) localStorage.removeItem(key);
-  else localStorage.setItem(key, String(ms));
+export function saveOffset(trackId: string, ms: number): void {
+  if (ms === 0) removeKey(offsetKey(trackId));
+  else writeString(offsetKey(trackId), String(ms));
 }
