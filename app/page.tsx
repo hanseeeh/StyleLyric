@@ -185,6 +185,7 @@ export default function Home() {
         timeRef={timeRef}
         recording={recorder.recording}
         recordProgress={`${Math.min(recorder.pointer, words.length)}/${words.length}`}
+        onFullscreen={toggleFullscreen}
       />
 
       {helpOpen && (
