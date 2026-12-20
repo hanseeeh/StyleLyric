@@ -2,7 +2,7 @@
 
 import ColorStage from "@/components/ColorStage";
 import FramesDisplay from "@/components/FramesDisplay";
-import InstrumentalVisual from "@/components/InstrumentalVisual";
+import InstrumentalStage from "@/components/InstrumentalStage";
 import KaraokeDisplay from "@/components/KaraokeDisplay";
 import PageDisplay from "@/components/PageDisplay";
 import PosterDisplay from "@/components/PosterDisplay";
@@ -29,28 +29,32 @@ type Props = {
   instrumentalSong: boolean;
 };
 
-const INSTRUMENTAL_CYCLE_MS = 15_000;
+/** Lama satu tema visual di jeda instrumental, dan di lagu yang full instrumental. */
+const GAP_STEP_MS = 4500;
+const INSTRUMENTAL_SONG_STEP_MS = 8000;
 const UPCOMING_LINES = 2;
 
 /** Memilih tampilan untuk kondisi sekarang: visual instrumental, atau lirik sesuai gaya. */
 export default function LyricStage(props: Props) {
   const { stylePlan, track, words, lines, activeIndex, gap, seed, combos, recording } = props;
-  const comboOfLine = (lineIndex: number) => combos[(seed + Math.max(0, lineIndex)) % combos.length];
+  const comboIndexOfLine = (lineIndex: number) => (seed + Math.max(0, lineIndex)) % combos.length;
+  const comboOfLine = (lineIndex: number) => combos[comboIndexOfLine(lineIndex)];
 
-  const instrumental = (visualSeed: number, lineIndex: number, cycleMs?: number) => (
-    <ColorStage combo={comboOfLine(lineIndex)} wipe="circle">
-      <InstrumentalVisual
-        seed={visualSeed}
-        title={track.name}
-        artist={track.artists.join(", ")}
-        cycleMs={cycleMs}
-      />
-    </ColorStage>
+  const instrumental = (key: string, visualSeed: number, lineIndex: number, stepMs: number) => (
+    <InstrumentalStage
+      key={key}
+      seed={visualSeed}
+      combos={combos}
+      firstComboIndex={comboIndexOfLine(lineIndex)}
+      title={track.name}
+      artist={track.artists.join(", ")}
+      stepMs={stepMs}
+    />
   );
 
-  if (props.instrumentalSong) return instrumental(seed, 0, INSTRUMENTAL_CYCLE_MS);
-  // Jeda panjang dapat visual; warnanya sudah warna baris berikutnya, jadi transisi ke lirik mulus
-  if (!recording && gap?.long) return instrumental(seed + gap.id, gap.nextLine);
+  if (props.instrumentalSong) return instrumental("song", seed, 0, INSTRUMENTAL_SONG_STEP_MS);
+  // Jeda panjang: tema dan warna berganti-ganti, mulai dari warna baris berikutnya
+  if (!recording && gap?.long) return instrumental(`gap-${gap.id}`, seed + gap.id, gap.nextLine, GAP_STEP_MS);
 
   const index = recording ? recording.lastTapped : activeIndex;
   const word: Word | undefined = words[index];

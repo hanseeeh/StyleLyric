@@ -197,6 +197,16 @@ body {
 .spin-slow { animation: spin 24s linear infinite; }
 .marquee { animation: marquee 22s linear infinite; }
 
+@keyframes stripes {
+  to { background-position: 21vmin 0; }
+}
+@keyframes grid-dot {
+  0%, 100% { scale: 0.2; border-radius: 50%; rotate: 0deg; }
+  50% { scale: 1; border-radius: 15%; rotate: 90deg; }
+}
+.stripes { animation: stripes 1.2s linear infinite; }
+.grid-dot { animation: grid-dot 1.8s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .word-enter,
   .bg-wipe,
@@ -205,7 +215,9 @@ body {
   .ripple,
   .breathe,
   .spin-slow,
-  .marquee {
+  .marquee,
+  .stripes,
+  .grid-dot {
     animation: none;
   }
 }

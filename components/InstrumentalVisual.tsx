@@ -1,23 +1,17 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 
-type Mode = "bars" | "rings" | "marquee" | "orbit";
+export type VisualMode = "bars" | "rings" | "marquee" | "orbit" | "stripes" | "grid";
+export const VISUAL_MODES: VisualMode[] = ["bars", "rings", "marquee", "orbit", "stripes", "grid"];
 
-type Props = {
-  /** Menentukan visual mana yang dipakai. */
-  seed: number;
-  title: string;
-  artist: string;
-  /** Kalau diisi, visual berganti tiap sekian ms (untuk lagu full instrumental). */
-  cycleMs?: number;
-};
+type Props = { mode: VisualMode; title: string; artist: string };
 
 const BAR_COUNT = 32;
 const RING_COUNT = 5;
 const ORBIT_COUNT = 12;
-
-const MODES: Mode[] = ["bars", "rings", "marquee", "orbit"];
+const GRID_COLUMNS = 8;
+const GRID_ROWS = 5;
 
 const fg = "var(--fg)";
 const accent = "var(--accent)";
@@ -116,24 +110,52 @@ function Marquee({ title, artist }: { title: string; artist: string }) {
   );
 }
 
-/** Visual untuk bagian tanpa lirik: jeda instrumental panjang, intro/outro, atau lagu instrumental. */
-export default function InstrumentalVisual({ seed, title, artist, cycleMs }: Props) {
-  const [cycle, setCycle] = useState(0);
+function Stripes() {
+  return (
+    <div
+      className="stripes absolute inset-[-20%] -rotate-12"
+      style={{
+        backgroundImage: `repeating-linear-gradient(90deg, ${fg} 0 6vmin, transparent 6vmin 12vmin, ${accent} 12vmin 15vmin, transparent 15vmin 21vmin)`,
+      }}
+    />
+  );
+}
 
-  useEffect(() => {
-    if (!cycleMs) return;
-    const id = window.setInterval(() => setCycle((c) => c + 1), cycleMs);
-    return () => window.clearInterval(id);
-  }, [cycleMs]);
+function Grid() {
+  return (
+    <div
+      className="grid h-[70vh] w-[88vw] place-items-center"
+      style={{ gridTemplateColumns: `repeat(${GRID_COLUMNS}, 1fr)` }}
+    >
+      {Array.from({ length: GRID_COLUMNS * GRID_ROWS }, (_, i) => {
+        const col = i % GRID_COLUMNS;
+        const row = Math.floor(i / GRID_COLUMNS);
+        return (
+          <span
+            key={i}
+            className="grid-dot block h-[6vmin] w-[6vmin]"
+            style={{
+              background: (col + row) % 4 === 0 ? accent : fg,
+              // Gelombang diagonal: tiap titik telat sedikit dari tetangganya
+              animationDelay: `${(col + row) * 0.12}s`,
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
-  const mode = MODES[(seed + cycle) % MODES.length];
-
+/** Satu tema visual untuk bagian tanpa lirik. Pergantian tema diatur InstrumentalStage. */
+export default function InstrumentalVisual({ mode, title, artist }: Props) {
   return (
     <div key={mode} className="fade-in absolute inset-0 flex items-center justify-center overflow-hidden">
       {mode === "bars" && <Bars />}
       {mode === "rings" && <Rings />}
       {mode === "orbit" && <Orbit />}
       {mode === "marquee" && <Marquee title={title} artist={artist} />}
+      {mode === "stripes" && <Stripes />}
+      {mode === "grid" && <Grid />}
     </div>
   );
 }
