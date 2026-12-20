@@ -192,7 +192,7 @@ body {
 
 .fade-in { animation: fade-in 500ms var(--ease-pop) both; }
 
-/* ---------- kartu judul awal lagu ---------- */
+/* ---------- judul awal lagu ---------- */
 
 @keyframes intro-in {
   from { clip-path: circle(0% at 50% 50%); }
@@ -204,13 +204,10 @@ body {
 @keyframes intro-line {
   from { opacity: 0; translate: 0 0.6em; }
 }
-@keyframes intro-art {
-  from { opacity: 0; scale: 0.8; rotate: -6deg; }
-}
 .intro-in { animation: intro-in 600ms cubic-bezier(0.65, 0, 0.35, 1) both; }
 .intro-out { animation: intro-out var(--exit-ms) ease-in both; }
 .intro-line { animation: intro-line 600ms var(--ease-pop) 120ms both; }
-.intro-art { animation: intro-art 700ms var(--ease-pop) 80ms both; }
+
 .eq-bar { animation: eq var(--duration) ease-in-out var(--delay) infinite alternate; }
 .ripple { animation: ripple 3.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite both; }
 .breathe { animation: breathe 2.4s ease-in-out infinite; }
@@ -233,7 +230,6 @@ body {
   .fade-in,
   .intro-in,
   .intro-line,
-  .intro-art,
   .eq-bar,
   .ripple,
   .breathe,
