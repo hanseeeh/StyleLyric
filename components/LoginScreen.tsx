@@ -15,7 +15,7 @@ export default function LoginScreen() {
         </button>
       ) : (
         <p className='max-w-md text-sm text-red-400'>
-          NEXT_PUBLIC_SPOTIFY_CLIENT_ID / NEXT_PUBLIC_SPOTIFY_REDIRECT_URI belum diisi di .env.local
+          NEXT_PUBLIC_SPOTIFY_CLIENT_ID belum diisi di .env.local
         </p>
       )}
     </main>

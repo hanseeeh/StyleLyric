@@ -1,7 +1,7 @@
 import { readJSON, readString, removeKey, writeJSON, writeString } from './storage';
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID ?? '';
-const REDIRECT_URI = process.env.NEXT_PUBLIC_SPOTIFY_REDIRECT_URI ?? '';
+const redirectUri = () => `${window.location.origin}/callback`;
 
 const CONTROL_SCOPE = 'user-modify-playback-state';
 const SCOPES = `user-read-currently-playing user-read-playback-state ${CONTROL_SCOPE}`;
@@ -58,7 +58,7 @@ type CurrentlyPlaying = {
   item: SpotifyTrackItem | null;
 };
 
-export const isConfigured = (): boolean => Boolean(CLIENT_ID && REDIRECT_URI);
+export const isConfigured = (): boolean => Boolean(CLIENT_ID);
 
 function base64url(bytes: Uint8Array): string {
   let binary = '';
@@ -82,7 +82,7 @@ export async function login(): Promise<void> {
   const params = new URLSearchParams({
     client_id: CLIENT_ID,
     response_type: 'code',
-    redirect_uri: REDIRECT_URI,
+    redirect_uri: redirectUri(),
     code_challenge_method: 'S256',
     code_challenge: await codeChallenge(verifier),
     scope: SCOPES,
@@ -134,7 +134,7 @@ export async function exchangeCode(code: string, state: string | null): Promise<
   const json = await requestToken({
     grant_type: 'authorization_code',
     code,
-    redirect_uri: REDIRECT_URI,
+    redirect_uri: redirectUri(),
     code_verifier: verifier,
   });
   removeKey(VERIFIER_KEY);
