@@ -1,18 +1,14 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { useCountdown } from "@/hooks/useCountdown";
 
-type Mode = "bars" | "rings" | "marquee" | "countdown" | "orbit";
+type Mode = "bars" | "rings" | "marquee" | "orbit";
 
 type Props = {
   /** Menentukan visual mana yang dipakai. */
   seed: number;
   title: string;
   artist: string;
-  /** Waktu lirik berikutnya (ms), null kalau tidak ada lirik lagi. */
-  nextStart: number | null;
-  getPos: () => number | null;
   /** Kalau diisi, visual berganti tiap sekian ms (untuk lagu full instrumental). */
   cycleMs?: number;
 };
@@ -20,12 +16,11 @@ type Props = {
 const BAR_COUNT = 32;
 const RING_COUNT = 5;
 const ORBIT_COUNT = 12;
-const COUNTDOWN_VISIBLE_S = 10;
 
-const WITH_LYRICS_AHEAD: Mode[] = ["bars", "rings", "marquee", "orbit", "countdown"];
-const NO_LYRICS_AHEAD: Mode[] = ["bars", "rings", "marquee", "orbit"];
+const MODES: Mode[] = ["bars", "rings", "marquee", "orbit"];
 
 const fg = "var(--fg)";
+const accent = "var(--accent)";
 
 /** Nilai semu-acak tapi stabil per index, supaya tiap bar bergerak beda tanpa Math.random. */
 const spread = (i: number, prime: number, mod: number) => ((i * prime) % mod) / mod;
@@ -39,7 +34,7 @@ function Bars() {
           className="eq-bar h-full flex-1 rounded-full"
           style={
             {
-              background: fg,
+              background: i % 3 === 0 ? accent : fg,
               "--duration": `${0.45 + spread(i, 37, 11) * 0.8}s`,
               "--delay": `${-spread(i, 53, 17) * 1.7}s`,
             } as CSSProperties
@@ -60,7 +55,7 @@ function Rings() {
           style={{ borderColor: fg, animationDelay: `${i * 0.64}s` }}
         />
       ))}
-      <span className="breathe h-[18vmin] w-[18vmin] rounded-full" style={{ background: fg }} />
+      <span className="breathe h-[18vmin] w-[18vmin] rounded-full" style={{ background: accent }} />
     </div>
   );
 }
@@ -82,7 +77,7 @@ function Orbit() {
               style={{
                 width: `${size}vmin`,
                 height: `${size}vmin`,
-                background: fg,
+                background: i % 3 === 0 ? accent : fg,
                 animationDelay: `${-spread(i, 11, 7) * 3}s`,
               }}
             />
@@ -121,23 +116,9 @@ function Marquee({ title, artist }: { title: string; artist: string }) {
   );
 }
 
-function BigCountdown({ seconds }: { seconds: number }) {
-  return (
-    <span key={seconds} className="word-enter enter-slam font-display text-[55vh] leading-none tabular-nums">
-      {seconds}
-    </span>
-  );
-}
-
-function pickMode(seed: number, hasLyricsAhead: boolean): Mode {
-  const modes = hasLyricsAhead ? WITH_LYRICS_AHEAD : NO_LYRICS_AHEAD;
-  return modes[seed % modes.length];
-}
-
 /** Visual untuk bagian tanpa lirik: jeda instrumental panjang, intro/outro, atau lagu instrumental. */
-export default function InstrumentalVisual({ seed, title, artist, nextStart, getPos, cycleMs }: Props) {
+export default function InstrumentalVisual({ seed, title, artist, cycleMs }: Props) {
   const [cycle, setCycle] = useState(0);
-  const seconds = useCountdown(nextStart, getPos);
 
   useEffect(() => {
     if (!cycleMs) return;
@@ -145,11 +126,7 @@ export default function InstrumentalVisual({ seed, title, artist, nextStart, get
     return () => window.clearInterval(id);
   }, [cycleMs]);
 
-  // Menjelang lirik masuk, semua mode berubah jadi hitung mundur besar
-  const nearLyrics = seconds != null && seconds <= 3;
-  const mode = nearLyrics ? "countdown" : pickMode(seed + cycle, nextStart != null);
-  const label =
-    seconds == null ? "instrumental" : seconds > COUNTDOWN_VISIBLE_S ? "instrumental" : `lirik dalam ${seconds}`;
+  const mode = MODES[(seed + cycle) % MODES.length];
 
   return (
     <div key={mode} className="fade-in absolute inset-0 flex items-center justify-center overflow-hidden">
@@ -157,13 +134,6 @@ export default function InstrumentalVisual({ seed, title, artist, nextStart, get
       {mode === "rings" && <Rings />}
       {mode === "orbit" && <Orbit />}
       {mode === "marquee" && <Marquee title={title} artist={artist} />}
-      {mode === "countdown" && seconds != null && <BigCountdown seconds={seconds} />}
-
-      {mode !== "countdown" && (
-        <p className="absolute top-10 left-1/2 -translate-x-1/2 text-sm uppercase tracking-[0.4em] opacity-70">
-          {label}
-        </p>
-      )}
     </div>
   );
 }
