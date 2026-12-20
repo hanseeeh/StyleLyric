@@ -21,7 +21,7 @@ import { formatSigned, formatTime } from "@/lib/format";
 import { toggleFullscreen } from "@/lib/fullscreen";
 import type { Lyrics } from "@/lib/lyrics";
 import { hashString } from "@/lib/scenes";
-import type { Track } from "@/lib/spotify";
+import { login, type CommandResult, type PlayerCommand, type Track } from "@/lib/spotify";
 import {
   loadStyleChoice,
   nextStyleChoice,
@@ -34,6 +34,14 @@ import { buildWords, groupLines } from "@/lib/timing";
 
 const OFFSET_STEP_MS = 50;
 const UI_HIDE_AFTER_MS = 2500;
+
+const COMMAND_MESSAGE: Record<CommandResult, string | null> = {
+  ok: null,
+  "needs-relogin": "perlu izin kontrol musik, login ulang ke Spotify…",
+  "premium-required": "kontrol musik dari browser butuh Spotify Premium",
+  "no-device": "buka Spotify dulu di HP/PC, lalu putar lagu",
+  error: "gagal mengirim perintah ke Spotify",
+};
 
 function idleReason(track: Track | null, isPlaying: boolean, lyrics: Lyrics | null, wordCount: number) {
   if (!track) return "Tidak ada lagu yang diputar";
@@ -54,7 +62,7 @@ function lyricModeLabel(lyrics: Lyrics | null, tapped: number, total: number): s
 }
 
 export default function Home() {
-  const { authed, error, track, isPlaying, clockRef, signOut } = usePlayback();
+  const { authed, error, track, isPlaying, clockRef, signOut, command } = usePlayback();
   const lyrics = useLyrics(track);
   const albumColor = useAlbumColor(track);
   const { offset, offsetRef, nudge } = useOffset(track?.id ?? null);
@@ -112,6 +120,15 @@ export default function Home() {
     toast.show("rekam selesai");
   };
 
+  const runCommand = async (cmd: PlayerCommand) => {
+    const result = await command(cmd);
+    const message = COMMAND_MESSAGE[result];
+    if (message) toast.show(message);
+    // Token lama belum punya izin kontrol: minta izin sekali lewat login ulang
+    if (result === "needs-relogin") window.setTimeout(() => void login(), 1200);
+  };
+  const togglePlay = () => runCommand(isPlaying ? "pause" : "play");
+
   const toggleHelp = () => setHelpOpen((open) => !open);
   const longPress = useLongPress(() => setHelpOpen(true));
 
@@ -133,10 +150,15 @@ export default function Home() {
         else setHelpOpen(false);
       },
       " ": (e) => {
-        if (!recorder.recording) return;
         e.preventDefault();
-        if (!recorder.tap()) toast.show("semua kata sudah direkam");
+        if (!recorder.recording) togglePlay();
+        else if (!recorder.tap()) toast.show("semua kata sudah direkam");
       },
+      n: () => runCommand("next"),
+      p: () => runCommand("previous"),
+      mediatracknext: () => runCommand("next"),
+      mediatrackprevious: () => runCommand("previous"),
+      mediaplaypause: togglePlay,
       backspace: (e) => {
         if (!recorder.recording) return;
         e.preventDefault();
@@ -186,6 +208,9 @@ export default function Home() {
         recording={recorder.recording}
         recordProgress={`${Math.min(recorder.pointer, words.length)}/${words.length}`}
         onFullscreen={toggleFullscreen}
+        isPlaying={isPlaying}
+        onCommand={runCommand}
+        onTogglePlay={togglePlay}
       />
 
       {helpOpen && (

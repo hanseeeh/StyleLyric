@@ -2,7 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reconcile, type Clock } from "@/lib/clock";
-import { isLoggedIn, logout, startPolling, type Track } from "@/lib/spotify";
+import {
+  isLoggedIn,
+  logout,
+  sendPlayerCommand,
+  startPolling,
+  type CommandResult,
+  type Poller,
+  type PlayerCommand,
+  type Track,
+} from "@/lib/spotify";
 
 const describeError = (status: number) =>
   status === 403
@@ -17,13 +26,14 @@ export function usePlayback() {
   const [isPlaying, setIsPlaying] = useState(false);
   const clockRef = useRef<Clock | null>(null);
   const trackIdRef = useRef<string | null>(null);
+  const pollerRef = useRef<Poller | null>(null);
 
   useEffect(() => {
     const loggedIn = isLoggedIn();
     setAuthed(loggedIn);
     if (!loggedIn) return;
 
-    return startPolling((result) => {
+    const poller = startPolling((result) => {
       switch (result.kind) {
         case "unauthorized":
           setAuthed(false);
@@ -54,6 +64,20 @@ export function usePlayback() {
         }
       }
     });
+    pollerRef.current = poller;
+    return () => {
+      poller.stop();
+      pollerRef.current = null;
+    };
+  }, []);
+
+  /** Kirim next/prev/play/pause ke perangkat Spotify aktif, lalu langsung ambil status baru. */
+  const command = useCallback(async (cmd: PlayerCommand): Promise<CommandResult> => {
+    if (cmd === "play" || cmd === "pause") setIsPlaying(cmd === "play");
+    const result = await sendPlayerCommand(cmd);
+    // Spotify butuh sesaat untuk memproses perintah sebelum statusnya berubah
+    window.setTimeout(() => pollerRef.current?.refresh(), 250);
+    return result;
   }, []);
 
   const signOut = useCallback(() => {
@@ -61,5 +85,5 @@ export function usePlayback() {
     setAuthed(false);
   }, []);
 
-  return { authed, error, track, isPlaying, clockRef, signOut };
+  return { authed, error, track, isPlaying, clockRef, signOut, command };
 }

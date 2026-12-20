@@ -2,7 +2,9 @@ import { readJSON, readString, removeKey, writeJSON, writeString } from "./stora
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID ?? "";
 const REDIRECT_URI = process.env.NEXT_PUBLIC_SPOTIFY_REDIRECT_URI ?? "";
-const SCOPES = "user-read-currently-playing user-read-playback-state";
+/** Kontrol pemutaran butuh izin tambahan; token lama tanpa izin ini harus login ulang. */
+const CONTROL_SCOPE = "user-modify-playback-state";
+const SCOPES = `user-read-currently-playing user-read-playback-state ${CONTROL_SCOPE}`;
 
 const TOKEN_KEY = "token";
 const VERIFIER_KEY = "pkce.verifier";
@@ -38,8 +40,8 @@ export type PollResult =
   | { kind: "unauthorized" }
   | { kind: "error"; status: number };
 
-type StoredToken = { accessToken: string; refreshToken: string; expiresAt: number };
-type TokenResponse = { access_token: string; refresh_token?: string; expires_in: number };
+type StoredToken = { accessToken: string; refreshToken: string; expiresAt: number; scope?: string };
+type TokenResponse = { access_token: string; refresh_token?: string; expires_in: number; scope?: string };
 
 type SpotifyTrackItem = {
   id: string | null;
@@ -96,11 +98,12 @@ export async function login(): Promise<void> {
 
 const readToken = () => readJSON<StoredToken>(TOKEN_KEY);
 
-function saveToken(json: TokenResponse, previousRefreshToken?: string): StoredToken {
+function saveToken(json: TokenResponse, previous?: StoredToken): StoredToken {
   const token: StoredToken = {
     accessToken: json.access_token,
-    refreshToken: json.refresh_token ?? previousRefreshToken ?? "",
+    refreshToken: json.refresh_token ?? previous?.refreshToken ?? "",
     expiresAt: Date.now() + json.expires_in * 1000,
+    scope: json.scope ?? previous?.scope,
   };
   writeJSON(TOKEN_KEY, token);
   return token;
@@ -153,7 +156,7 @@ function refreshToken(): Promise<StoredToken> {
     if (!current?.refreshToken) throw new AuthError("Belum login");
     try {
       const json = await requestToken({ grant_type: "refresh_token", refresh_token: current.refreshToken });
-      return saveToken(json, current.refreshToken);
+      return saveToken(json, current);
     } catch (e) {
       if (e instanceof AuthError) logout();
       throw e;
@@ -171,12 +174,47 @@ async function validAccessToken(): Promise<string> {
   return token.accessToken;
 }
 
-export async function spotifyFetch(path: string): Promise<Response> {
+export async function spotifyFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const send = (token: string) =>
-    fetch(`https://api.spotify.com/v1${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    fetch(`https://api.spotify.com/v1${path}`, {
+      ...init,
+      headers: { ...init.headers, Authorization: `Bearer ${token}` },
+    });
 
   const res = await send(await validAccessToken());
   return res.status === 401 ? send((await refreshToken()).accessToken) : res;
+}
+
+// ---------- kontrol pemutaran ----------
+
+export type PlayerCommand = "next" | "previous" | "play" | "pause";
+export type CommandResult = "ok" | "needs-relogin" | "premium-required" | "no-device" | "error";
+
+const COMMANDS: Record<PlayerCommand, { method: "POST" | "PUT"; path: string }> = {
+  next: { method: "POST", path: "/me/player/next" },
+  previous: { method: "POST", path: "/me/player/previous" },
+  play: { method: "PUT", path: "/me/player/play" },
+  pause: { method: "PUT", path: "/me/player/pause" },
+};
+
+const hasControlScope = () => readToken()?.scope?.split(" ").includes(CONTROL_SCOPE) ?? false;
+
+/** Kirim perintah ke perangkat Spotify yang sedang aktif (HP, desktop, dsb). Butuh Spotify Premium. */
+export async function sendPlayerCommand(command: PlayerCommand): Promise<CommandResult> {
+  if (!hasControlScope()) return "needs-relogin";
+  const { method, path } = COMMANDS[command];
+  try {
+    const res = await spotifyFetch(path, { method });
+    if (res.ok) return "ok";
+    const body = await res.json().catch(() => null);
+    const reason: string | undefined = body?.error?.reason;
+    if (reason === "PREMIUM_REQUIRED") return "premium-required";
+    if (reason === "NO_ACTIVE_DEVICE" || res.status === 404) return "no-device";
+    if (res.status === 401 || res.status === 403) return "needs-relogin";
+    return "error";
+  } catch (e) {
+    return e instanceof AuthError ? "needs-relogin" : "error";
+  }
 }
 
 // ---------- playback ----------
@@ -222,30 +260,61 @@ async function readPlayback(): Promise<{ result: PollResult | null; nextDelayMs?
   };
 }
 
-/** Polling currently-playing. Mengembalikan fungsi untuk berhenti. */
-export function startPolling(onResult: (result: PollResult) => void, intervalMs = 1000): () => void {
+export type Poller = {
+  stop: () => void;
+  /** Ambil status terbaru sekarang juga, misalnya setelah next/pause. */
+  refresh: () => void;
+};
+
+/** Polling currently-playing. */
+export function startPolling(onResult: (result: PollResult) => void, intervalMs = 1000): Poller {
   let stopped = false;
+  let inFlight = false;
+  let refreshQueued = false;
   let timer: number | undefined;
 
-  const tick = async () => {
-    let delay = intervalMs;
-    try {
-      const { result, nextDelayMs } = await readPlayback();
-      if (stopped) return;
-      if (result) onResult(result);
-      delay = nextDelayMs ?? intervalMs;
-    } catch (e) {
-      if (stopped) return;
-      if (e instanceof AuthError) return onResult({ kind: "unauthorized" });
-      onResult({ kind: "error", status: 0 });
-      delay = RETRY_DELAY_MS;
-    }
+  const schedule = (delay: number) => {
+    window.clearTimeout(timer);
     timer = window.setTimeout(tick, delay);
   };
 
+  async function tick() {
+    if (stopped) return;
+    if (inFlight) {
+      refreshQueued = true;
+      return;
+    }
+    inFlight = true;
+    let delay = intervalMs;
+    try {
+      const { result, nextDelayMs } = await readPlayback();
+      if (!stopped && result) onResult(result);
+      delay = nextDelayMs ?? intervalMs;
+    } catch (e) {
+      if (e instanceof AuthError) {
+        stopped = true;
+        onResult({ kind: "unauthorized" });
+        return;
+      }
+      if (!stopped) onResult({ kind: "error", status: 0 });
+      delay = RETRY_DELAY_MS;
+    } finally {
+      inFlight = false;
+    }
+    if (stopped) return;
+    schedule(refreshQueued ? 0 : delay);
+    refreshQueued = false;
+  }
+
   tick();
-  return () => {
-    stopped = true;
-    window.clearTimeout(timer);
+  return {
+    stop: () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    },
+    refresh: () => {
+      if (inFlight) refreshQueued = true;
+      else schedule(0);
+    },
   };
 }
