@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { hasAccess } from "@/lib/access";
 
 const UA = "stylelyric/0.1";
 
@@ -65,6 +66,10 @@ export async function GET(req: NextRequest) {
   const album = sp.get("album")?.trim() ?? "";
   const duration = Number(sp.get("duration")) || 0;
 
+  // Lapis kedua selain proxy.ts, supaya proxy lirik ini tidak bisa dipakai orang lain
+  if (!(await hasAccess(req))) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   if (!track || !artist) {
     return NextResponse.json({ error: "track dan artist wajib" }, { status: 400 });
   }
