@@ -108,6 +108,7 @@ export default function LyricStage(props: Props) {
         <PageDisplay
           words={words}
           activeIndex={dimmed ? -1 : index}
+          activeLine={dimmed && gap ? gap.nextLine : lineIndex}
           marker={HIGHLIGHTERS[(seed + lineIndex) % HIGHLIGHTERS.length]}
         />
       );

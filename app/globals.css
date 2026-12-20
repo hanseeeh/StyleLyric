@@ -62,7 +62,11 @@ body {
 /* ---------- gaya halaman buku ---------- */
 
 .page-word {
-  transition: background-color 180ms ease;
+  opacity: 0.18;
+  transition: opacity 400ms ease, background-color 180ms ease;
+}
+.page-line-active {
+  opacity: 1;
 }
 .page-word-active {
   background-color: var(--marker);
