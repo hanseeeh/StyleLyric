@@ -3,6 +3,7 @@
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-archivo), "Arial Black", sans-serif;
+  --font-serif: var(--font-caslon), Georgia, serif;
 }
 
 :root {
@@ -19,9 +20,52 @@ body {
   background: #000;
 }
 
+/* ---------- gaya teks poster ---------- */
+
 .text-outline {
   color: transparent;
   -webkit-text-stroke: max(2px, 0.03em) var(--fg);
+}
+.text-outline-accent {
+  -webkit-text-stroke-color: var(--accent);
+}
+.text-accent {
+  color: var(--accent);
+}
+.text-shadow-pop {
+  text-shadow: 0.06em 0.06em 0 var(--accent);
+}
+
+/* ---------- gaya frames ---------- */
+
+@keyframes frame-pulse {
+  from { opacity: 0; scale: 1.12; }
+}
+.frame-pulse { animation: frame-pulse 260ms var(--ease-pop) both; }
+.frame-delay { animation-delay: 60ms; }
+
+/* ---------- gaya karaoke: stabilo menyapu kata aktif ---------- */
+
+@keyframes karaoke-sweep {
+  from { background-size: 0% 100%; }
+  to { background-size: 100% 100%; }
+}
+.karaoke-sweep {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position: left;
+  border-radius: 0.08em;
+  box-decoration-break: clone;
+  animation: karaoke-sweep var(--sweep-ms) linear both;
+}
+
+/* ---------- gaya halaman buku ---------- */
+
+.page-word {
+  transition: background-color 180ms ease;
+}
+.page-word-active {
+  background-color: var(--marker);
 }
 
 /* ---------- animasi masuk kata ----------

@@ -137,6 +137,27 @@ export function seekLyric(words: Word[], from: number, step: 1 | -1): number {
   return -1;
 }
 
+/** Satu baris lirik: index kata pertama dan terakhir (inklusif) di array words. */
+export type LineGroup = { lineIndex: number; first: number; last: number };
+
+/** Kelompokkan kata ber-teks per baris. Baris kosong (penanda jeda) dilewati. */
+export function groupLines(words: Word[]): LineGroup[] {
+  const lines: LineGroup[] = [];
+  words.forEach((word, i) => {
+    if (!word.text) return;
+    const current = lines[lines.length - 1];
+    if (current?.lineIndex === word.lineIndex) current.last = i;
+    else lines.push({ lineIndex: word.lineIndex, first: i, last: i });
+  });
+  return lines;
+}
+
+/** Posisi baris di `lines` yang memuat lineIndex, atau baris pertama setelahnya. */
+export function findLine(lines: LineGroup[], lineIndex: number): number {
+  const exact = lines.findIndex((l) => l.lineIndex >= lineIndex);
+  return exact < 0 ? lines.length - 1 : exact;
+}
+
 // ---------- penyimpanan per lagu ----------
 
 type StoredTaps = { wordCount: number; taps: Taps };
