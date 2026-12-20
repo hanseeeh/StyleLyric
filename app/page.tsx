@@ -6,6 +6,7 @@ import HelpPanel from "@/components/HelpPanel";
 import IdleScreen from "@/components/IdleScreen";
 import LoginScreen from "@/components/LoginScreen";
 import LyricStage from "@/components/LyricStage";
+import TrackIntro from "@/components/TrackIntro";
 import { useActiveWord } from "@/hooks/useActiveWord";
 import { useKeyboard } from "@/hooks/useKeyboard";
 import { useLongPress } from "@/hooks/useLongPress";
@@ -30,7 +31,7 @@ import {
   STYLE_LABEL,
   type StyleChoice,
 } from "@/lib/styles";
-import { buildWords, groupLines } from "@/lib/timing";
+import { buildWords, groupLines, type Word } from "@/lib/timing";
 
 const OFFSET_STEP_MS = 50;
 const UI_HIDE_AFTER_MS = 2500;
@@ -51,6 +52,12 @@ function idleReason(track: Track | null, isPlaying: boolean, lyrics: Lyrics | nu
   if (lyrics.kind === "error") return "Gagal memuat lirik";
   if (lyrics.kind === "instrumental") return null; // ditangani visual instrumental
   return wordCount ? null : "Lirik kosong";
+}
+
+/** Kapan lirik pertama mulai: null = lirik masih dimuat, -Infinity = tidak ada lirik untuk ditunggu. */
+function firstWordMs(lyrics: Lyrics | null, words: Word[]): number | null {
+  if (words.length) return words[0].start;
+  return lyrics ? -Infinity : null;
 }
 
 function lyricModeLabel(lyrics: Lyrics | null, tapped: number, total: number): string {
@@ -198,6 +205,16 @@ export default function Home() {
           combos={combos}
           recording={recorder.recording ? { lastTapped: recorder.lastTapped, nextText: recorder.nextText } : null}
           instrumentalSong={lyrics?.kind === "instrumental"}
+        />
+      )}
+
+      {track && (
+        <TrackIntro
+          key={track.id}
+          track={track}
+          combo={combos[seed % combos.length]}
+          getPos={getPos}
+          firstWordMs={firstWordMs(lyrics, words)}
         />
       )}
 
