@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import ColorStage from "@/components/ColorStage";
 import Controls from "@/components/Controls";
 import IdleScreen from "@/components/IdleScreen";
+import InstrumentalVisual from "@/components/InstrumentalVisual";
 import LoginScreen from "@/components/LoginScreen";
 import WordDisplay from "@/components/WordDisplay";
 import { useActiveWord } from "@/hooks/useActiveWord";
@@ -27,6 +28,7 @@ type ColorMode = "album" | "preset";
 
 const OFFSET_STEP_MS = 50;
 const UI_HIDE_AFTER_MS = 2500;
+const INSTRUMENTAL_CYCLE_MS = 15_000;
 
 function idleReason(track: Track | null, isPlaying: boolean, lyrics: Lyrics | null, wordCount: number) {
   if (!track) return "Tidak ada lagu yang diputar";
@@ -34,7 +36,7 @@ function idleReason(track: Track | null, isPlaying: boolean, lyrics: Lyrics | nu
   if (!lyrics) return "Memuat lirik…";
   if (lyrics.kind === "none") return "Lirik tidak ditemukan";
   if (lyrics.kind === "error") return "Gagal memuat lirik";
-  if (lyrics.kind === "instrumental") return "Instrumental";
+  if (lyrics.kind === "instrumental") return null; // ditangani InstrumentalVisual
   return wordCount ? null : "Lirik kosong";
 }
 
@@ -132,7 +134,27 @@ export default function Home() {
   const seed = track ? hashString(track.id) : 0;
   const colorOfLine = (lineIndex: number) => palette[(seed + Math.max(0, lineIndex)) % palette.length];
 
-  const renderLyric = () => {
+  const renderInstrumental = (visualSeed: number, lineIndex: number, nextStart: number | null, cycleMs?: number) => {
+    const bg = colorOfLine(lineIndex);
+    return (
+      <ColorStage bg={bg} fg={textOn(bg)} wipe="circle">
+        <InstrumentalVisual
+          seed={visualSeed}
+          title={track?.name ?? ""}
+          artist={track?.artists.join(", ") ?? ""}
+          nextStart={nextStart}
+          getPos={getPos}
+          cycleMs={cycleMs}
+        />
+      </ColorStage>
+    );
+  };
+
+  const renderStage = () => {
+    if (lyrics?.kind === "instrumental") return renderInstrumental(seed, 0, null, INSTRUMENTAL_CYCLE_MS);
+    // Jeda panjang dapat visual; warnanya sudah warna baris berikutnya, jadi transisi ke lirik mulus
+    if (!recorder.recording && gap?.long) return renderInstrumental(seed + gap.id, gap.nextLine, gap.nextStart);
+
     const displayIndex = recorder.recording ? recorder.lastTapped : activeIndex;
     const word = words[displayIndex];
     const scene = sceneForLine(seed, word?.lineIndex ?? 0);
@@ -158,7 +180,7 @@ export default function Home() {
       className={`h-dvh w-screen select-none ${userActive || recorder.recording ? "" : "cursor-none"}`}
       onDoubleClick={toggleFullscreen}
     >
-      {reason ? <IdleScreen track={track} message={error ?? reason} /> : renderLyric()}
+      {reason ? <IdleScreen track={track} message={error ?? reason} /> : renderStage()}
 
       <Controls
         visible={userActive}

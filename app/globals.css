@@ -118,9 +118,46 @@ body {
 .wipe-up { animation-name: wipe-up; }
 .wipe-down { animation-name: wipe-down; }
 
+/* ---------- visual instrumental ---------- */
+
+@keyframes fade-in {
+  from { opacity: 0; scale: 0.96; }
+}
+@keyframes eq {
+  from { transform: scaleY(0.08); }
+  to { transform: scaleY(1); }
+}
+@keyframes ripple {
+  from { transform: scale(0.15); opacity: 0.9; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+@keyframes breathe {
+  0%, 100% { scale: 0.85; }
+  50% { scale: 1.1; }
+}
+@keyframes spin {
+  to { rotate: 360deg; }
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+.fade-in { animation: fade-in 500ms var(--ease-pop) both; }
+.eq-bar { animation: eq var(--duration) ease-in-out var(--delay) infinite alternate; }
+.ripple { animation: ripple 3.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite both; }
+.breathe { animation: breathe 2.4s ease-in-out infinite; }
+.spin-slow { animation: spin 24s linear infinite; }
+.marquee { animation: marquee 22s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .word-enter,
-  .bg-wipe {
+  .bg-wipe,
+  .fade-in,
+  .eq-bar,
+  .ripple,
+  .breathe,
+  .spin-slow,
+  .marquee {
     animation: none;
   }
 }
