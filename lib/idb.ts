@@ -1,4 +1,4 @@
-const DB_NAME = "kata";
+const DB_NAME = "stylelyric";
 const STORE = "kv";
 
 let dbPromise: Promise<IDBDatabase> | null = null;

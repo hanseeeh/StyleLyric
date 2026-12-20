@@ -23,7 +23,7 @@ export default function IdleScreen({ track, message }: Props) {
             className="h-[42vmin] w-[42vmin] rounded-lg object-cover shadow-2xl"
           />
         ) : (
-          <div className="font-display text-[18vmin] leading-none">kata</div>
+          <div className="font-display text-[10vmin] leading-none">StyleLyric</div>
         )}
 
         <div className="max-w-xl">

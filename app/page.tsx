@@ -321,7 +321,7 @@ export default function Home() {
   if (!authed) {
     return (
       <main className="flex h-dvh flex-col items-center justify-center gap-8 bg-black px-6 text-center text-white">
-        <h1 className="font-display text-[22vmin] leading-none">kata</h1>
+        <h1 className="font-display text-[12vmin] leading-none">StyleLyric</h1>
         {isConfigured() ? (
           <button
             onClick={() => login()}

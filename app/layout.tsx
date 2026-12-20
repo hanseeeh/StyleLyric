@@ -6,7 +6,7 @@ const archivo = Archivo_Black({ weight: "400", subsets: ["latin"], variable: "--
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "kata",
+  title: "StyleLyric",
   description: "Lirik Spotify, satu kata per layar",
 };
 

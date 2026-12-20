@@ -122,7 +122,7 @@ type StoredTaps = { n: number; taps: Taps };
 
 export function loadTaps(trackId: string, wordCount: number): Taps {
   try {
-    const raw = localStorage.getItem(`kata.taps.${trackId}`);
+    const raw = localStorage.getItem(`stylelyric.taps.${trackId}`);
     if (!raw) return [];
     const s = JSON.parse(raw) as StoredTaps;
     // Kalau jumlah kata berubah (lirik di LRCLIB berubah), rekaman lama tidak valid
@@ -133,18 +133,18 @@ export function loadTaps(trackId: string, wordCount: number): Taps {
 }
 
 export function saveTaps(trackId: string, wordCount: number, taps: Taps) {
-  const key = `kata.taps.${trackId}`;
+  const key = `stylelyric.taps.${trackId}`;
   if (taps.every((t) => t == null)) localStorage.removeItem(key);
   else localStorage.setItem(key, JSON.stringify({ n: wordCount, taps } satisfies StoredTaps));
 }
 
 export function loadOffset(trackId: string): number {
-  const v = Number(localStorage.getItem(`kata.offset.${trackId}`));
+  const v = Number(localStorage.getItem(`stylelyric.offset.${trackId}`));
   return Number.isFinite(v) ? v : 0;
 }
 
 export function saveOffset(trackId: string, ms: number) {
-  const key = `kata.offset.${trackId}`;
+  const key = `stylelyric.offset.${trackId}`;
   if (ms === 0) localStorage.removeItem(key);
   else localStorage.setItem(key, String(ms));
 }

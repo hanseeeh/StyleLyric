@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const UA = "kata-lyric-display/0.1";
+const UA = "stylelyric/0.1";
 
 type LrcRecord = {
   id: number;

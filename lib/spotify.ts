@@ -2,9 +2,9 @@ const CLIENT_ID = process.env.NEXT_PUBLIC_SPOTIFY_CLIENT_ID ?? "";
 const REDIRECT_URI = process.env.NEXT_PUBLIC_SPOTIFY_REDIRECT_URI ?? "";
 const SCOPES = "user-read-currently-playing user-read-playback-state";
 
-const TOKEN_KEY = "kata.token";
-const VERIFIER_KEY = "kata.pkce.verifier";
-const STATE_KEY = "kata.pkce.state";
+const TOKEN_KEY = "stylelyric.token";
+const VERIFIER_KEY = "stylelyric.pkce.verifier";
+const STATE_KEY = "stylelyric.pkce.state";
 
 type StoredToken = { accessToken: string; refreshToken: string; expiresAt: number };
 type TokenResponse = { access_token: string; refresh_token?: string; expires_in: number };
