@@ -19,13 +19,16 @@ type Props = {
 
 const WIPES: Wipe[] = ["circle", "left", "up", "right", "down"];
 
+/** Modulo yang selalu positif, aman untuk index array. */
+const wrap = (n: number, length: number) => ((n % length) + length) % length;
+
 /** Langkah berikutnya: tema dan warna lompat secara acak tapi stabil, tidak pernah sama berturut-turut. */
 function advance(seed: number, step: number, modeIndex: number, comboIndex: number, comboCount: number) {
   const roll = hashString(`${seed}:${step}`);
   return {
     step: step + 1,
     modeIndex: (modeIndex + 1 + (roll % (VISUAL_MODES.length - 1))) % VISUAL_MODES.length,
-    comboIndex: comboCount > 1 ? (comboIndex + 1 + ((roll >> 8) % (comboCount - 1))) % comboCount : 0,
+    comboIndex: comboCount > 1 ? wrap(comboIndex + 1 + ((roll >>> 8) % (comboCount - 1)), comboCount) : 0,
   };
 }
 
@@ -34,7 +37,7 @@ export default function InstrumentalStage({ seed, combos, firstComboIndex, title
   const [state, setState] = useState(() => ({
     step: 0,
     modeIndex: seed % VISUAL_MODES.length,
-    comboIndex: firstComboIndex % combos.length,
+    comboIndex: wrap(firstComboIndex, combos.length),
   }));
 
   useEffect(() => {
@@ -46,7 +49,7 @@ export default function InstrumentalStage({ seed, combos, firstComboIndex, title
   }, [seed, stepMs, combos.length]);
 
   return (
-    <ColorStage combo={combos[state.comboIndex % combos.length]} wipe={WIPES[state.step % WIPES.length]}>
+    <ColorStage combo={combos[wrap(state.comboIndex, combos.length)]} wipe={WIPES[state.step % WIPES.length]}>
       <InstrumentalVisual mode={VISUAL_MODES[state.modeIndex]} title={title} artist={artist} />
     </ColorStage>
   );
