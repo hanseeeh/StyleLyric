@@ -10,11 +10,12 @@ import type { Gap } from "@/hooks/useActiveWord";
 import { HIGHLIGHTERS, invertCombo, type Combo } from "@/lib/color";
 import { CLASSIC_SCENE, enterFor, isEmphasis, isStrobed, sceneForLine } from "@/lib/scenes";
 import type { Track } from "@/lib/spotify";
-import type { DisplayStyle } from "@/lib/styles";
+import type { StylePlan } from "@/lib/styles";
 import { findLine, type LineGroup, type Word } from "@/lib/timing";
 
 type Props = {
-  style: DisplayStyle;
+  /** Gaya per baris (mode campur bisa beda-beda dalam satu lagu). */
+  stylePlan: StylePlan;
   track: Track;
   words: Word[];
   lines: LineGroup[];
@@ -33,7 +34,7 @@ const UPCOMING_LINES = 2;
 
 /** Memilih tampilan untuk kondisi sekarang: visual instrumental, atau lirik sesuai gaya. */
 export default function LyricStage(props: Props) {
-  const { style, track, words, lines, activeIndex, gap, seed, combos, recording } = props;
+  const { stylePlan, track, words, lines, activeIndex, gap, seed, combos, recording } = props;
   const comboOfLine = (lineIndex: number) => combos[(seed + Math.max(0, lineIndex)) % combos.length];
 
   const instrumental = (visualSeed: number, lineIndex: number, cycleMs?: number) => (
@@ -57,6 +58,7 @@ export default function LyricStage(props: Props) {
   const lineIndex = word?.lineIndex ?? gap?.nextLine ?? 0;
 
   // Mode rekam selalu poster, karena butuh petunjuk kata berikutnya
+  const style = stylePlan.get(lineIndex) ?? "poster";
   switch (recording ? "poster" : style) {
     case "classic":
       return (

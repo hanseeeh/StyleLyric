@@ -25,7 +25,7 @@ import type { Track } from "@/lib/spotify";
 import {
   loadStyleChoice,
   nextStyleChoice,
-  resolveStyle,
+  planStyles,
   saveStyleChoice,
   STYLE_LABEL,
   type StyleChoice,
@@ -87,6 +87,7 @@ export default function Home() {
   const { index: activeIndex, gap } = useActiveWord(words, getPos, showTime);
   const combos = useMemo(() => combosFor(colorMode, albumColor), [colorMode, albumColor]);
   const seed = track ? hashString(track.id) : 0;
+  const stylePlan = useMemo(() => planStyles(styleChoice, lines, words, seed), [styleChoice, lines, words, seed]);
 
   const changeOffset = (deltaMs: number) => {
     const next = nudge(deltaMs);
@@ -165,7 +166,7 @@ export default function Home() {
         <IdleScreen track={track} message={error ?? reason ?? ""} />
       ) : (
         <LyricStage
-          style={resolveStyle(styleChoice, seed)}
+          stylePlan={stylePlan}
           track={track}
           words={words}
           lines={lines}
